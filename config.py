@@ -73,6 +73,18 @@ INVERT_LED_LAYOUT = False
 
 DEBUG_DUMP_UNMAPPED_PLUGIN_PARAMS = True
 
+# When True and the Channel Rack window is focused, the first three top-row
+# encoders control the selected channel's Volume, Panning and Target Mixer
+# track (the "subtle" Channel Rack strip controls). Remaining knobs keep
+# their normal plugin / mixer behaviour. This works alongside the menu
+# (Channel > Volume / Panning / Target Mix) so both deliberate and live
+# control are available.
+ENABLE_CHANNEL_RACK_CONTEXT_KNOBS = True
+
+# When True, treat any playback as critical for the latency gate (in addition
+# to recording). Default False so normal play stays fully featured.
+STRICT_LATENCY_WHILE_PLAYING = False
+
 # --------------------[ Automatic VST parameter mapper ]---------------------------------------
 # Controls how the 4 generic "Param" knobs (and, in DYNAMIC_RANKED mode, every auto-mapped knob/
 # slider) get filled in for a plugin with no hand-curated entry in arturia_native_plugins.py.

@@ -56,6 +56,14 @@ FOCUS_POLL_INTERVAL_MS = 150
 # so CATEGORY maps to Right arrow to match that UX.
 PLUGIN_CATEGORY_KEY = 'right'
 
+# Keystroke sent to FL's Browser panel to collapse/step up one level in the tree, for CATEGORY
+# in Browser context. FL's scripting API has no dedicated "go up a level" browser call - only
+# item-to-item movement (ui.navigateBrowser) and tab switching (ui.navigateBrowserTabs) - so
+# this emulates the real keyboard shortcut, same technique as PLUGIN_CATEGORY_KEY above.
+# NOTE: unverified against real hardware/FL - confirm this is actually FL's Browser "back/up a
+# level" shortcut on your system before relying on it; adjust the key name if it isn't.
+BROWSER_UP_LEVEL_KEY = 'backspace'
+
 # Deliberately longer than the usual 450ms long-press threshold - toggling the auto-mapper mode
 # changes a setting, not a navigation action, so it shouldn't be easy to trigger by accident.
 AUTO_MAPPER_MODE_TOGGLE_LONG_PRESS_MS = 2000
@@ -141,7 +149,7 @@ class ArturiaMidiProcessor:
 
             .SetHandler(49, self.OnBankNext)
             .SetHandler(48, self.OnBankPrev)
-            .SetHandler(47, self.OnLivePart1, ignore_release)
+            .SetHandler(47, self.OnLivePart1)
 
             .SetHandlerForKeys(range(24, 32), self.OnBankSelect, ignore_release)
             .SetHandlerForKeys(range(104, 112), self.OnStartOrEndSliderEvent)
@@ -150,7 +158,7 @@ class ArturiaMidiProcessor:
         # combined LIVE/BANK button, represented by control 47; control 46 must not create a
         # second bank trigger on that hardware.
         if not arturia_leds.ESSENTIAL_KEYBOARD:
-            self._midi_command_dispatcher.SetHandler(46, self.OnLivePart2, ignore_release)
+            self._midi_command_dispatcher.SetHandler(46, self.OnLivePart2)
         # Targets for the long-press window selector.  FL Studio's window IDs let us
         # focus the actual FL window rather than emulating mouse/keyboard shortcuts.
         self._window_targets = (
@@ -508,7 +516,15 @@ class ArturiaMidiProcessor:
                     break
             except Exception:
                 pass
+        previous = self._focused_window
         self._focused_window = found
+        if previous is not None and previous != found:
+            # Modifier/macro state is meaningful only within the window where it was pressed.
+            # Do not let a channel-rack modifier survive into Playlist/Pattern/Plugin focus.
+            self._button_mode = 0
+            self._locked_mode = 0
+            self._button_hold_action_committed = False
+            debug.log('Focus', 'Cleared transient controls: %s -> %s' % (str(previous), str(found)))
         return found
 
     def _exit_window_modes(self, reason):
@@ -1010,8 +1026,8 @@ class ArturiaMidiProcessor:
                 self._button_hold_action_committed = True
                 return
             if self._window_nav_mode and self._window_nav_target == midi.widBrowser:
-                Actions.escape(None)
-                self._display_hint('Browser', 'Back / Escape')
+                ui.navigateBrowserTabs(midi.FPT_Left)
+                self._display_hint('Browser Tab', 'Previous')
                 self._button_hold_action_committed = True
                 return
             if self._button_mode & arturia_macros.RIGHT_BUTTON:
@@ -1073,16 +1089,24 @@ class ArturiaMidiProcessor:
                 debug.log('OnCategory', 'pykeys unavailable - used ui.next() fallback')
             self._display_hint('Plugin Browser', 'Tags (Right)')
         elif window == midi.widBrowser:
-            # Back out of a just-opened browser popup/submenu without proceeding deeper.
-            # Left stays dedicated to browser tab navigation.
-            Actions.escape(None)
-            self._display_hint('Browser', 'Back / Escape')
+            # Go up one level in the browser tree (per the intended design: Cat/Char = "leave
+            # current browser depth"). This was previously Actions.escape(None), which closes/
+            # dismisses the browser rather than stepping up a level - a different action.
+            if not Actions.fl_windows_shortcut(BROWSER_UP_LEVEL_KEY):
+                Actions.escape(None)
+                debug.log('OnCategory', 'pykeys unavailable - used Escape fallback')
+            self._display_hint('Browser', 'Up a Level')
         else:
             debug.log('OnCategory', 'Not plugin/browser window: %s' % str(window))
 
     def OnCategoryLongPress(self, event):
         new_mode = arturia_auto_mapper.get_instance().ToggleMode()
-        label = 'Fixed Slots' if new_mode == arturia_auto_mapper.MODE_FIXED_SLOTS else 'Dynamic Ranked'
+        labels = {
+            arturia_auto_mapper.MODE_FIXED_SLOTS: 'Fixed Slots',
+            arturia_auto_mapper.MODE_DYNAMIC_RANKED: 'Dynamic Ranked',
+            arturia_auto_mapper.MODE_SAVED_ONLY: 'Saved Only',
+        }
+        label = labels.get(new_mode, new_mode)
         self._display_hint('Auto-Map Mode', label)
         debug.log('OnCategoryLongPress', 'Toggled auto-map mode to %s' % new_mode)
 
@@ -1154,6 +1178,17 @@ class ArturiaMidiProcessor:
             self._button_hold_action_committed = True
             return
 
+        # Channel Rack: bring the selected channel's plugin editor to front, or hide it if
+        # already showing. Previously this fell through to OnNavigationKnobPressed, which
+        # routes through the legacy cyclic NavigationMode system (Channel/Volume/Panning/.../
+        # Playlist Track/...) - whatever mode that system happened to be sitting in (e.g.
+        # "Playlist Track") would fire instead, which is what made the jog press appear to
+        # randomly hide Channel Rack and jump to the Playlist.
+        if self._get_focused_window() == midi.widChannelRack:
+            self.OnChannelKnobPress()
+            self._button_hold_action_committed = True
+            return
+
         self.OnNavigationKnobPressed(event)
 
     def OnNavigationKnobLongPress(self, event):
@@ -1187,6 +1222,14 @@ class ArturiaMidiProcessor:
 
     def OnBankNextShortPress(self, event):
         debug.log('OnBankNext (short)', 'Dispatched', event=event)
+        if self._controller.encoders().IsPluginMode():
+            # Live poll, not the throttled/cached _get_focused_window(): this only runs on a
+            # discrete button press, so the cost is negligible, and a stale cache here was the
+            # actual cause of paging working once then silently going inert (the cache can miss
+            # a floating/undocked third-party plugin editor between its throttled refreshes).
+            if not ui.getFocused(midi.widPlugin):
+                debug.log('OnBankNext', 'Ignored: plugin bank is not active')
+                return
         self._controller.encoders().NextControlsPage()
 
     def OnBankNextLongPress(self, event):
@@ -1198,6 +1241,10 @@ class ArturiaMidiProcessor:
 
     def OnBankPrevShortPress(self, event):
         debug.log('OnBankPrev (short)', 'Dispatched', event=event)
+        if self._controller.encoders().IsPluginMode():
+            if not ui.getFocused(midi.widPlugin):
+                debug.log('OnBankPrev', 'Ignored: plugin bank is not active')
+                return
         self._controller.encoders().PrevControlsPage()
 
     def OnBankPrevLongPress(self, event):
@@ -1206,11 +1253,17 @@ class ArturiaMidiProcessor:
 
     def OnLivePart1(self, event):
         debug.log('OnLivePart1', 'Cycle parameter bank forward', event=event)
-        self._controller.encoders().NextControlsPage()
+        if not self._is_pressed(event):
+            return
+        if ui.getFocused(midi.widPlugin) and self._controller.encoders().IsPluginMode():
+            self._controller.encoders().NextControlsPage()
 
     def OnLivePart2(self, event):
         debug.log('OnLivePart2', 'Cycle parameter bank backward', event=event)
-        self._controller.encoders().PrevControlsPage()
+        if not self._is_pressed(event):
+            return
+        if ui.getFocused(midi.widPlugin) and self._controller.encoders().IsPluginMode():
+            self._controller.encoders().PrevControlsPage()
 
     def OnBankSelect(self, event):
         bank_index = event.controlNum - 24

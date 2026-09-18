@@ -147,6 +147,9 @@ class ArturiaInputControls:
         self._current_index_mixer = 0
         self._current_index_plugin = 0
 
+        # So _commit can announce "Saved Map" / "No Saved Map" on the LCD when a plugin loads.
+        arturia_auto_mapper.get_instance().set_display_hint_fn(self._display_hint)
+
     def ToggleCurrentMode(self):
         self._current_mode = (self._current_mode + 1) % len(ArturiaInputControls.MODE_NAMES)
         self._display_hint('Controlling', ArturiaInputControls.MODE_NAMES[self._current_mode],
@@ -175,6 +178,10 @@ class ArturiaInputControls:
         self._update_lights()
         self._reset_sliders_pickup_status()
 
+    def IsPluginMode(self):
+        """Return whether the hardware controls are currently assigned to VST parameters."""
+        return self._current_mode == ArturiaInputControls.INPUT_MODE_CHANNEL_PLUGINS
+
     def PrevControlsPage(self):
         if self._current_mode == ArturiaInputControls.INPUT_MODE_MIXER_OVERVIEW:
             self._current_index_mixer = (self._current_index_mixer - 1) % ArturiaInputControls.MAX_NUM_PAGES
@@ -198,6 +205,16 @@ class ArturiaInputControls:
                            fl_hint=config.ENABLE_CONTROLS_FL_HINTS)
 
     def ProcessKnobInput(self, event, knob_index, delta):
+        # Context-sensitive Channel Rack strip controls (vol / pan / target mix)
+        # when the Channel Rack window is focused. Lives alongside the menu path
+        # (Channel > Volume / Panning / Target Mix) so both deliberate and live
+        # control are available.
+        if (getattr(config, 'ENABLE_CHANNEL_RACK_CONTEXT_KNOBS', True)
+                and knob_index in (0, 1, 2)
+                and self._channel_rack_is_focused()):
+            self._process_channel_rack_context_knob(knob_index, delta)
+            return self
+
         if (self._current_mode == ArturiaInputControls.INPUT_MODE_CHANNEL_PLUGINS
             and knob_index == 7
             and arturia_auto_mapper.get_instance().IsEncoder8VolumeOverrideEnabled()):
@@ -208,6 +225,43 @@ class ArturiaInputControls:
         else:
             self._process_plugin_knob_event(event, knob_index, delta)
         return self
+
+    def _channel_rack_is_focused(self):
+        try:
+            return bool(ui.getFocused(midi.widChannelRack))
+        except Exception:
+            return False
+
+    def _process_channel_rack_context_knob(self, knob_index, delta):
+        """Knob 0 = channel volume, 1 = pan, 2 = target mixer track."""
+        try:
+            ch = channels.selectedChannel()
+            if ch < 0:
+                return
+            if knob_index == 0:
+                vol = max(0.0, min(1.0, channels.getChannelVolume(ch) + (delta / 100.0)))
+                channels.setChannelVolume(ch, vol)
+                self._display_hint(channels.getChannelName(ch)[:16],
+                                   'Vol %d%%' % int(vol * 100))
+            elif knob_index == 1:
+                pan = max(-1.0, min(1.0, channels.getChannelPan(ch) + (delta / 100.0)))
+                channels.setChannelPan(ch, pan)
+                self._display_hint(channels.getChannelName(ch)[:16],
+                                   'Pan %+d%%' % int(pan * 100))
+            elif knob_index == 2:
+                max_track = mixer.trackCount() - 2
+                prev = channels.getTargetFxTrack(ch)
+                target = prev + delta
+                if target < 0:
+                    target = max_track
+                elif target > max_track:
+                    target = 0
+                channels.setTargetFxTrack(ch, target)
+                label = 'MASTER' if target == 0 else ('Mix %d' % target)
+                self._display_hint(channels.getChannelName(ch)[:16], label)
+        except Exception as exc:
+            log('ChannelRackCtx', 'knob %d failed: %s' % (knob_index, repr(exc)))
+
 
     def _is_slider_picked_up(self, track_index, value):
         if not config.ENABLE_MIXER_SLIDERS_PICKUP_MODE:
@@ -291,13 +345,13 @@ class ArturiaInputControls:
             # failures (nothing gets logged if it throws or returns something unexpected).
             plugin_name = ui.getFocusedPluginName()
         except Exception as e:
-            debug.log('AutoMapper', 'getFocusedPluginName() raised %s' % repr(e))
+            log('AutoMapper', 'getFocusedPluginName() raised %s' % repr(e))
             return
         if not plugin_name:
-            debug.log('AutoMapper', 'No focused plugin name (channel %d)' % channel_number)
+            log('AutoMapper', 'No focused plugin name (channel %d)' % channel_number)
             return
         if plugin_name in config.AUTO_MAP_EXCLUDED_PLUGINS:
-            debug.log('AutoMapper', '%s is in AUTO_MAP_EXCLUDED_PLUGINS - skipped' % plugin_name)
+            log('AutoMapper', '%s is in AUTO_MAP_EXCLUDED_PLUGINS - skipped' % plugin_name)
             return
         mapper = arturia_auto_mapper.get_instance()
         mapper.NotifyChannelPlugin(channel_number, plugin_name, now_ms)
@@ -307,18 +361,25 @@ class ArturiaInputControls:
         """Attempt to drive a recognized native FL plugin's parameter directly
         from a fader/slider (index 0-8), bypassing MIDI CC forwarding.
         Returns True if handled."""
-        if SCRIPT_VERSION < 8 or self._current_index_plugin != 0:
+        if SCRIPT_VERSION < 8:
             return False
         if not ui.getFocused(WID_PLUGIN):
             return False
 
         plugin_name = ui.getFocusedPluginName()
         control_key = str(224 + index)
-        param_index = arturia_native_plugins.get_param_index(plugin_name, control_key)
+        # Hand-curated maps describe the first bank only. Later banks are supplied by the
+        # auto-mapper and must still be applied directly to the VST rather than forwarded as a
+        # raw CC, otherwise Part/Bank paging appears to work but controls the wrong thing.
+        param_index = None
+        if self._current_index_plugin == 0:
+            param_index = arturia_native_plugins.get_param_index(plugin_name, control_key)
         if param_index is None:
             self._maybe_dump_unmapped_plugin(plugin_name)
             param_index = arturia_auto_mapper.get_instance().GetSliderParam(
                 channels.channelNumber(), index, self._current_index_plugin)
+        log('NativeSlider', 'bank=%d idx=%d plugin=%s -> param=%s' % (
+            self._current_index_plugin, index, plugin_name, param_index))
         if param_index is None or param_index < 0:
             return False
 
@@ -387,18 +448,24 @@ class ArturiaInputControls:
         matching Image-Line's own KeyLab Essential table (the 9th/nav knob
         isn't covered there either). Returns True if handled.
         """
-        if SCRIPT_VERSION < 8 or index > 7 or self._current_index_plugin != 0:
+        if SCRIPT_VERSION < 8 or index > 7:
             return False
         if not ui.getFocused(WID_PLUGIN):
             return False
 
         plugin_name = ui.getFocusedPluginName()
         control_key = str(16 + index)
-        param_index = arturia_native_plugins.get_param_index(plugin_name, control_key)
+        # Curated native maps are the first bank. Banks selected with Part/Next/Prev come from
+        # the auto-mapper and should be driven by parameter index as well.
+        param_index = None
+        if self._current_index_plugin == 0:
+            param_index = arturia_native_plugins.get_param_index(plugin_name, control_key)
         if param_index is None:
             self._maybe_dump_unmapped_plugin(plugin_name)
             param_index = arturia_auto_mapper.get_instance().GetKnobParam(
                 channels.channelNumber(), index, self._current_index_plugin)
+        log('NativeKnob', 'bank=%d idx=%d plugin=%s -> param=%s' % (
+            self._current_index_plugin, index, plugin_name, param_index))
         if param_index is None or param_index < 0:
             return False
 
