@@ -33,7 +33,7 @@ def OnInit():
 
     _controller.Sync(0xFFFF)
     _controller.paged_display().SetPageLines('welcome', line1='Welcome to', line2='FL Studio 26')
-    _controller.paged_display().SetActivePage('main')
+    _controller.paged_display().SetActivePage('status')
     _controller.paged_display().SetActivePage('welcome', expires=WELCOME_DISPLAY_INTERVAL_MS)
 
     ui.setHintMsg('Script version: %d' % version.CHANGE_DATE)
@@ -70,6 +70,7 @@ def OnMidiMsg(event):
         event.handled = True
     else:
         _processor.ProcessEvent(event)
+        _processor.NotifyNote(event)
         _controller.RefreshDisplay()
 
 

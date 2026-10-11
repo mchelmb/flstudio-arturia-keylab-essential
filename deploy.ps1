@@ -85,6 +85,14 @@ foreach ($dir in @('vst_maps')) {
     }
 }
 
+# The current auto-mapper reads the root-level map. Keep the legacy vst_maps copy as a migration
+# source, but deploy the authoritative file beside the driver when it exists.
+$userMap = Join-Path $source 'vst_default_maps.json'
+if (Test-Path $userMap) {
+    Copy-Item $userMap -Destination $Destination -Force
+    Write-Host 'Copied file: vst_default_maps.json'
+}
+
 # Copy the .pyd if present (pykeys - harmless if unused).
 Get-ChildItem -Path $source -Filter *.pyd -File -ErrorAction SilentlyContinue | ForEach-Object {
     Copy-Item $_.FullName -Destination $Destination -Force

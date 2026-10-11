@@ -11,6 +11,7 @@ import arturia_leds
 import arturia_midi
 import arturia_native_plugins
 import arturia_auto_mapper
+from arturia_status import get_instance as get_status
 import config
 from arturia_display import ArturiaDisplay
 from arturia_leds import ArturiaLights
@@ -336,6 +337,11 @@ class ArturiaInputControls:
         if SCRIPT_VERSION < 8:
             return
         if not ui.getFocused(WID_PLUGIN):
+            # Never stall a scan already running just because focus moved (the old behaviour made
+            # the map look "stuck" until you clicked back into the plugin window).
+            mapper = arturia_auto_mapper.get_instance()
+            if mapper.IsScanning():
+                mapper.Idle(now_ms)
             return
         channel_number = channels.channelNumber()
         try:
@@ -366,6 +372,9 @@ class ArturiaInputControls:
         if not ui.getFocused(WID_PLUGIN):
             return False
 
+        if arturia_auto_mapper.get_instance().LearnOnControl('slider', index):
+            event.handled = True
+            return True
         plugin_name = ui.getFocusedPluginName()
         control_key = str(224 + index)
         # Hand-curated maps describe the first bank only. Later banks are supplied by the
@@ -453,6 +462,9 @@ class ArturiaInputControls:
         if not ui.getFocused(WID_PLUGIN):
             return False
 
+        if arturia_auto_mapper.get_instance().LearnOnControl('knob', index):
+            event.handled = True   # "Learn" is armed: this touch only selects the slot
+            return True
         plugin_name = ui.getFocusedPluginName()
         control_key = str(16 + index)
         # Curated native maps are the first bank. Banks selected with Part/Next/Prev come from
@@ -529,12 +541,28 @@ class ArturiaInputControls:
     def Refresh(self):
         self._update_lights()
 
-    def _display_hint(self, hint_title, hint_value, fl_hint=False):
+    def ResolveControlParam(self, kind, index):
+        """Parameter index behind knob/slider `index` for the focused plugin in the CURRENT bank
+        (same lookup the knobs and faders use), or None."""
+        plugin_name = ui.getFocusedPluginName()
+        if self._current_index_plugin == 0:
+            control_key = str((16 if kind == 'knob' else 224) + index)
+            idx = arturia_native_plugins.get_param_index(plugin_name, control_key)
+            if idx is not None:
+                return idx
+        mapper = arturia_auto_mapper.get_instance()
+        getter = mapper.GetKnobParam if kind == 'knob' else mapper.GetSliderParam
+        idx = getter(channels.channelNumber(), index, self._current_index_plugin)
+        return idx if idx is not None and idx >= 0 else None
+
+    def _display_hint(self, hint_title, hint_value, fl_hint=False, transient=False):
         if config.HINT_DISPLAY_ALL_CAPS:
             hint_title = hint_title.upper()
             hint_value = hint_value.upper()
 
         hint_title = ArturiaDisplay.abbreviate(hint_title)
+        if not transient:
+            get_status().activity(hint_title, hint_value)   # stays on the LCD after the flash
 
         self._paged_display.SetPageLines('hint', line1=hint_title, line2=hint_value)
         current_time_ms = ArturiaDisplay.time_ms()
@@ -543,7 +571,7 @@ class ArturiaInputControls:
             ui.setHintMsg('%s %s' % (hint_title, hint_value))
 
         if current_time_ms > self._last_hint_time_ms + 100:
-            self._paged_display.SetActivePage('hint', expires=5000)
+            self._paged_display.SetActivePage('hint', expires=getattr(config, 'STATUS_FLASH_MS', 2500))
             self._last_hint_time_ms = current_time_ms
 
     def _display_unset(self):

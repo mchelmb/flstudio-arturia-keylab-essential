@@ -4,6 +4,18 @@ This project is a focused fork of the Arturia KeyLab MIDI script originally deve
 Juang. Dates below reflect repository history and describe the major behavior changes, not every
 upstream change.
 
+## V1.1.0 - 2026-10-11
+
+- Added plugin-context jog patch stepping and mapped-parameter editing with Left/Right cursor
+  navigation.
+- Added a persistent LCD status/context line and transient activity hints.
+- Added per-project VST parameter learn/save/clear controls.
+- Expanded VST map metadata and type-based ranking, with optional stale-entry healing and automatic
+  map creation for new plugins.
+- Improved scan time budgeting, diagnostics, and scan-export fallback behavior.
+- Updated deployment to include the active root-level `vst_default_maps.json`.
+- Added automatic build-number updates through the configured Git pre-commit hook.
+
 ## Current development line
 
 - Added a project-local Python 3.12 development environment with the FL Studio API stub package.

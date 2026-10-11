@@ -15,6 +15,7 @@ from arturia_leds import ArturiaLights
 from arturia_metronome import VisualMetronome
 from arturia_pages import ArturiaPagedDisplay
 from arturia_scheduler import Scheduler
+import arturia_status
 
 SCRIPT_VERSION = general.getVersion()
 
@@ -34,6 +35,10 @@ class ArturiaController:
         self._encoders = ArturiaInputControls(self._paged_display, self._lights)
         self._last_send = 0
         self._send_interscript_idle = True
+        # Persistent status page: shortcode + last real activity (see arturia_status.py)
+        status = arturia_status.get_instance()
+        self._paged_display.SetPageLinesProvider('status', line1=status.line1, line2=status.line2)
+        status.set_on_change(self._paged_display.Refresh)
 
     def display(self):
         return self._display
@@ -89,6 +94,7 @@ class ArturiaController:
                            | 32     # HW_Dirty_FocusedWindow   (channel selection)
                            )
                   ) > 0
+        arturia_status.get_instance().set_idle_text('%s' % pattern_name)
         self._paged_display.SetPageLines(
             'main',
             line1='[%d:%d] %s' % (channels.selectedChannel() + 1, pattern_number, channel_name),

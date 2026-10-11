@@ -71,7 +71,7 @@ ENABLE_LONG_PRESS_SUSTAIN_ON_PADS = False
 # If True, this will treat the pad LED layout the same as 88-key which is inverted.
 INVERT_LED_LAYOUT = False
 
-DEBUG_DUMP_UNMAPPED_PLUGIN_PARAMS = True
+DEBUG_DUMP_UNMAPPED_PLUGIN_PARAMS = False
 
 # When True and the Channel Rack window is focused, the first three top-row
 # encoders control the selected channel's Volume, Panning and Target Mixer
@@ -105,7 +105,10 @@ AUTO_MAP_MODE = 'FIXED_SLOTS'
 
 # How long (seconds) a newly selected channel/plugin must stay unchanged before the auto-mapper
 # analyzes it and commits a new mapping. Prevents remapping mid-scroll while browsing presets.
-AUTO_MAP_SETTLE_TIME = 2.5
+AUTO_MAP_SETTLE_TIME = 0.8
+
+# Seconds of scanning per idle tick (higher = faster map on big plugins, but may stutter a slow PC).
+AUTO_MAP_SCAN_BUDGET = 0.012
 
 # If True, logs the auto-mapper's candidate filtering and ranking process via debug.log (requires
 # debug.DEBUG = True in debug.py to actually print).
@@ -116,6 +119,15 @@ AUTO_MAP_DEBUG = True
 # for curating vst_maps/vst_default_maps.json. Set to False to disable.
 AUTO_MAP_EXPORT_SCANS = True
 
+# If True (default), a plugin with no entry in vst_maps/vst_default_maps.json gets one written
+# automatically from its heuristic top-16 (marked "auto": true) the first time it is scanned.
+AUTO_MAP_ADD_NEW_VSTS = True
+
+# If True (default), an existing entry in vst_default_maps.json whose names no longer match what the
+# plugin reports gets just those unresolved slots rewritten from the heuristic (stamped "healed").
+# Add "locked": true to an entry to stop it from ever being touched.
+AUTO_MAP_HEAL_STALE_ENTRIES = True
+
 # Plugins excluded from auto-mapping entirely - either they already have hand-curated mappings in
 # arturia_native_plugins.py, or they're simple/stock enough that generic auto-mapping doesn't add
 # value. Add more names here as needed.
@@ -125,3 +137,20 @@ AUTO_MAP_EXCLUDED_PLUGINS = frozenset({
     'MiniSynth', 'PoiZone', 'Sakura',
 })
 
+
+# ---------------------------------------------------------------------------------------------
+# LCD status line: the last real activity stays on screen under a shortcode showing where you are.
+# Unmapped buttons / notes flash briefly and the previous activity returns.
+STATUS_FLASH_MS = 2500          # how long a new hint shows full-width before the status page returns
+STATUS_SHOW_NOTES = True        # flash notes / pad hits briefly (does not replace the last activity)
+STATUS_CODES = {                # shortcodes (the number is the channel / track / pattern)
+    'browser': 'BRW', 'plugin': 'VST', 'channel_rack': 'CHR', 'piano_roll': 'PR',
+    'playlist': 'PL', 'mixer': 'TRK', 'other': 'FL',
+}
+
+# Jog in a plugin window: default = step patches. Arrow Left/Right move a cursor over the 16 mapped
+# knobs/sliders (jog then edits that parameter); stepping past either end returns to patch mode.
+JOG_PARAM_TIMEOUT_S = 8         # idle seconds in parameter mode before the jog returns to patch stepping (0 = never)
+JOG_PARAM_STEP = 0.01           # value change per jog click while editing a parameter (0-1 scale)
+# Plugins whose patch list is driven by real Up/Down keystrokes instead of FL's preset calls.
+PATCH_NAV_KEYS_PLUGINS = ('FLEX',)

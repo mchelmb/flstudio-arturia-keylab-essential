@@ -1,4 +1,5 @@
 """ Defines all constants and available actions that can be linked to a macro button. """
+import debug
 import _random
 
 import arrangement
@@ -24,10 +25,10 @@ PYKEYS_ENABLED = False
 try:
     import pykeys
     PYKEYS_ENABLED = True
-    print('pykeys library enabled')
+    debug.log('Macro', 'pykeys library enabled')
 except Exception as e:
     PYKEYS_ENABLED = False
-    print('pykeys unavailable: %s' % e)
+    debug.log('Macro', 'pykeys unavailable: %s' % e)
 
 # ctypes-based SendInput fallback for sub-interpreter compatibility (no pykeys needed)
 try:
@@ -795,7 +796,7 @@ class Actions:
             key = t
             break
 
-        print('Key: %s, ctrl=%d, alt=%d, shift=%d' % (key, ctrl, alt, shift))
+        debug.log('Macro', 'Key: %s, ctrl=%d, alt=%d, shift=%d' % (key, ctrl, alt, shift))
         def shortcut_fn(unused_param):
             Actions.fl_windows_shortcut(key, ctrl=int(ctrl), alt=int(alt), shift=int(shift))
         shortcut_fn.__doc__ = display

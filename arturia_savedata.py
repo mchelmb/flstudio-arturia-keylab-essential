@@ -1,4 +1,5 @@
 import mixer
+import debug
 
 class SaveData:
     """ Provides a way to bundle data into an FL Studio project output file.
@@ -14,12 +15,19 @@ class SaveData:
     def _get_pattern_name(self):
         return 'DO NOT EDIT:SAVEDATA|'
 
+    @staticmethod
+    def _track(self=None):
+        # mixer.trackCount() includes the special 'Current' utility track as its LAST index, which
+        # is not a real track (FL warns 'Invalid mixer track nr' and the name never sticks). The
+        # last real track is therefore trackCount() - 2.
+        return max(1, mixer.trackCount() - 2)
+
     def _is_data_stale(self):
         return self._last_state != self._find_data()
 
     def _find_data(self):
         prefix = self._get_pattern_name()
-        name = mixer.getTrackName(mixer.trackCount() - 1)
+        name = mixer.getTrackName(self._track())
         if name.startswith(prefix):
             line = name[len(prefix):]
             self._last_state = line
@@ -27,7 +35,7 @@ class SaveData:
         return ''
 
     def _set_data(self, line):
-        mixer.setTrackName(mixer.trackCount() - 1, self._get_pattern_name() + line)
+        mixer.setTrackName(self._track(), self._get_pattern_name() + line)
 
     def _encode_as_str(self):
         items = []
@@ -53,12 +61,29 @@ class SaveData:
         # Find first track with given prefix name
         if not self._is_data_stale():
             return
-        print('Loading drum pad patterns from project')
+        debug.log('SaveData', 'Loading project data')
         line = self._find_data()
         self._datastore = self._decode_from_str(line)
 
     def Commit(self):
-        self._set_data(self._encode_as_str())
+        """Writes the datastore into the last mixer track's name, then reads it back to verify.
+        Returns True only if the project now really holds the data."""
+        line = self._encode_as_str()
+        try:
+            track = self._track()
+            self._set_data(line)
+            ok = mixer.getTrackName(track).startswith(self._get_pattern_name())
+            if ok:
+                self._last_state = line
+                debug.status('Project', 'SAVED: mixer track %d name updated (%d bytes, verified)'
+                             % (track, len(line)))
+            else:
+                debug.status('Project', 'SAVE FAILED: mixer track %d name did not change '
+                             '(trackCount=%d)' % (track, mixer.trackCount()))
+            return ok
+        except Exception as e:
+            debug.status('Project', 'SAVE FAILED: %s' % repr(e))
+            return False
 
     def Get(self, key):
         if key not in self._datastore:

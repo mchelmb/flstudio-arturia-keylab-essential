@@ -1,5 +1,6 @@
 import _random
 import time
+import traceback
 
 import arrangement
 import channels
@@ -25,6 +26,8 @@ from arturia_navigation import NavigationMode
 from arturia_leds import ArturiaLights
 from macro_actions import Actions
 import arturia_auto_mapper
+import arturia_status
+from arturia_jog import PluginJog
 
 SCRIPT_VERSION = general.getVersion()
 
@@ -109,6 +112,12 @@ class ArturiaMidiProcessor:
         # rather than re-queried live on every button/knob event.
         self._focused_window = None
         self._last_focus_poll_ms = 0
+        self._last_note_flash_ms = 0
+        self._status = arturia_status.get_instance()
+        self._status.set_context_fn(arturia_status.make_context_fn(
+            lambda: self._focused_window, arturia_playlist.current_playlist_track))
+        self._jog = PluginJog(controller.encoders().ResolveControlParam, self._display_hint,
+                              self._legacy_plugin_keys)
         # Timestamp of the previous OnIdle call, used to detect abnormally large gaps (a proxy for
         # "FL Studio's main thread was just blocked").
         self._last_idle_ms = time.monotonic() * 1000
@@ -336,7 +345,7 @@ class ArturiaMidiProcessor:
 
     def OnUnassignedKnobPress(self):
         # TODO
-        self._display_hint('Unassigned', 'Knob press')
+        self._display_hint('Unassigned', 'Knob press', transient=True)
 
     def _request_plugin_window_focus(self):
         current_time_ms = ArturiaDisplay.time_ms()
@@ -518,6 +527,10 @@ class ArturiaMidiProcessor:
                 pass
         previous = self._focused_window
         self._focused_window = found
+        if previous != found:
+            self._status.invalidate()
+            if found != midi.widPlugin:
+                self._jog.reset()
         if previous is not None and previous != found:
             # Modifier/macro state is meaningful only within the window where it was pressed.
             # Do not let a channel-rack modifier survive into Playlist/Pattern/Plugin focus.
@@ -546,6 +559,9 @@ class ArturiaMidiProcessor:
         trust it, drop back to a known-safe state and force a fresh read.
         """
         debug.log('Watchdog', 'OnIdle gap of %dms - resyncing state' % gap_ms)
+        if gap_ms > 1500:   # e.g. FL was busy / in the background: tell the user once, briefly
+            debug.status('Watchdog', 'FL was unresponsive for %.1fs - controller state resynced' % (
+                gap_ms / 1000.0))
         self._exit_window_modes('Resynced')
         self._button_mode = 0
         self._locked_mode = 0
@@ -585,15 +601,33 @@ class ArturiaMidiProcessor:
             # getting inserted, and background scanning work has no reason to run then anyway
             # (nothing plugin-related is being played with yet).
             if self._focused_window != midi.widBrowser:
-                self._controller.encoders().MaybeInterrogatePlugin(now_ms)
+                t0 = time.monotonic()
+                try:
+                    self._controller.encoders().MaybeInterrogatePlugin(now_ms)
+                except Exception:
+                    debug.status('AutoMapper', 'IDLE ERROR: ' + traceback.format_exc().strip().splitlines()[-1])
+                took = (time.monotonic() - t0) * 1000
+                if took > 150:
+                    debug.status('Perf', 'auto-mapper idle tick took %d ms' % took)
             # Re-stamp after potentially-slow work - see docstring above.
             self._last_idle_ms = time.monotonic() * 1000
 
+        self._jog.idle(now_ms)
         if self._window_select_mode or self._window_nav_mode:
             if now_ms - self._window_mode_entered_ms > WINDOW_MODE_TIMEOUT_MS:
                 self._exit_window_modes('Timed out')
 
-    def _navigate_window(self, window, delta):
+    def _legacy_plugin_keys(self, delta):
+        """FLEX-style plugin browsers: drive the plugin's own list with real Up/Down keystrokes,
+        falling back to FL's generic next/previous call."""
+        key = 'down' if delta > 0 else 'up'
+        fallback = ui.next if delta > 0 else ui.previous
+        for _ in range(abs(delta)):
+            if not Actions.fl_windows_shortcut(key):
+                fallback()
+        return True
+
+    def _navigate_window(self, window, delta, implicit=False):
         if window == midi.widBrowser:
             direction = midi.FPT_Down if delta > 0 else midi.FPT_Up
             for _ in range(abs(delta)):
@@ -607,11 +641,11 @@ class ArturiaMidiProcessor:
             # isn't exposed through a dedicated FL scripting call - the only way to drive it is to
             # emulate the real Up/Down keystrokes the plugin's own GUI listens for. Falls back to
             # FL's generic next/previous-preset call if pykeys/ctypes SendInput isn't available.
-            key = 'down' if delta > 0 else 'up'
-            fallback = ui.next if delta > 0 else ui.previous
-            for _ in range(abs(delta)):
-                if not Actions.fl_windows_shortcut(key):
-                    fallback()
+            if implicit and self._jog.turn(delta):
+                # Jog = patches by default, or the cursor parameter (see arturia_jog.py)
+                self._button_hold_action_committed = True
+                return True
+            self._legacy_plugin_keys(delta)
         else:
             return False
         self._button_hold_action_committed = True
@@ -634,7 +668,7 @@ class ArturiaMidiProcessor:
         window = self._get_focused_window()
         if window is None:
             return False
-        return self._navigate_window(window, delta)
+        return self._navigate_window(window, delta, implicit=True)
 
     def _try_cycle_plugin_page(self, delta):
         """For a focused plugin with a curated multi-page map (see vst_maps/), Left/Right cycle
@@ -666,7 +700,7 @@ class ArturiaMidiProcessor:
         elif window in (midi.widMixer, midi.widChannelRack, midi.widPlaylist, midi.widPianoRoll):
             transport.globalTransport(midi.FPT_Jog, -1)
             self._display_hint('Navigate', 'Left')
-        elif window == midi.widPlugin and self._try_cycle_plugin_page(-1):
+        elif window == midi.widPlugin and self._jog.arrow(-1):
             pass
         else:
             debug.log('NavLeft', 'Unhandled window type')
@@ -686,7 +720,7 @@ class ArturiaMidiProcessor:
         elif window in (midi.widMixer, midi.widChannelRack, midi.widPlaylist, midi.widPianoRoll):
             transport.globalTransport(midi.FPT_Jog, 1)
             self._display_hint('Navigate', 'Right')
-        elif window == midi.widPlugin and self._try_cycle_plugin_page(1):
+        elif window == midi.widPlugin and self._jog.arrow(1):
             pass
         else:
             debug.log('NavRight', 'Unhandled window type')
@@ -739,7 +773,7 @@ class ArturiaMidiProcessor:
             self._controller.paged_display().SetActivePage('Time Marker')
         else:
             transport.continuousMove(-1, SS_STOP)
-            self._controller.paged_display().SetActivePage('main')
+            self._controller.paged_display().SetActivePage('status')
 
     def OnTransportsForward(self, event):
         debug.log('OnTransportsForward', 'Dispatched', event=event)
@@ -748,7 +782,7 @@ class ArturiaMidiProcessor:
             self._controller.paged_display().SetActivePage('Time Marker')
         else:
             transport.continuousMove(1, SS_STOP)
-            self._controller.paged_display().SetActivePage('main')
+            self._controller.paged_display().SetActivePage('status')
 
     def OnTransportsStop(self, event):
         if self._is_pressed(event):
@@ -1147,6 +1181,12 @@ class ArturiaMidiProcessor:
 
     def OnNavigationKnobShortPress(self, event):
         debug.log('OnNavigationKnobShortPress', 'Dispatched', event=event)
+        if (self._jog.in_param_mode() and not self._window_select_mode and not self._window_nav_mode
+                and self._get_focused_window() == midi.widPlugin):
+            # Jog press while editing a parameter = back to patch stepping
+            self._jog.exit_param_mode()
+            self._button_hold_action_committed = True
+            return
         if self._window_select_mode:
             # A short press commits the highlighted window and immediately hands
             # the encoder over to contextual navigation for that window.
@@ -1281,13 +1321,35 @@ class ArturiaMidiProcessor:
         debug.log('OnStartOrEndSliderEvent', 'Dispatched', event=event)
         self._controller.encoders().StartOrEndSliderInput()
 
-    def _display_hint(self, line1=None, line2=None):
+    _NOTE_NAMES = ('C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B')
+
+    def NotifyNote(self, event):
+        """Keys / pads that nothing handled: flash briefly, the last real activity stays."""
+        if not getattr(config, 'STATUS_SHOW_NOTES', True):
+            return
+        try:
+            if (event.status & 0xF0) != 0x90 or event.data2 <= 0 or event.handled:
+                return
+            now = time.monotonic() * 1000
+            if now - self._last_note_flash_ms < 150:
+                return
+            self._last_note_flash_ms = now
+            n = event.data1
+            self._display_hint('Note', '%s%d v%d' % (self._NOTE_NAMES[n % 12], n // 12 - 1, event.data2),
+                               transient=True)
+        except Exception:
+            pass
+
+    def _display_hint(self, line1=None, line2=None, transient=False):
         if line1 is None:
             line1 = ' '
         if line2 is None:
             line2 = ' '
+        if not transient:
+            self._status.activity(line1, line2)   # stays on the LCD after the flash
         self._controller.paged_display().SetPageLines('hint', line1=line1, line2=line2)
-        self._controller.paged_display().SetActivePage('hint', expires=1500)
+        self._controller.paged_display().SetActivePage(
+            'hint', expires=getattr(config, 'STATUS_FLASH_MS', 2500))
 
     def _select_one_channel(self, index):
         if SCRIPT_VERSION >= 8:
