@@ -12,6 +12,11 @@ user base, an active discussion thread, and a track record this fork doesn't hav
 if you specifically want the features described below and are comfortable with a newer,
 less-tested codebase.
 
+## Releases
+
+- **V1.1.0 (latest):** [Download driver ZIP](https://github.com/mchelmb/flstudio-arturia-keylab-essential/releases/download/v1.1.0/FL-Studio-Arturia-KeyLab-Essential-NAV-v1.1.0.zip) · [Release notes](https://github.com/mchelmb/flstudio-arturia-keylab-essential/releases/tag/v1.1.0)
+- **V1.0.0:** [Download driver ZIP](https://github.com/mchelmb/flstudio-arturia-keylab-essential/releases/download/v1.0.0/FL-Studio-Arturia-KeyLab-Essential-NAV-v1.0.0.zip) · [Release notes](https://github.com/mchelmb/flstudio-arturia-keylab-essential/releases/tag/v1.0.0)
+
 ---
 
 ## Credit where it's due
