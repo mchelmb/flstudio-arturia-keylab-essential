@@ -1,0 +1,6 @@
+# claude.chat  (v1.1.1 sync patch)
+Q1: ckit lives in C:\Work\Github\ckit and was not available to me. Please attach its zip (or tell me its
+    entry points) so the next patch wires this repo into it exactly like the GrandOrgue bridge.
+Q2: Which branch is the working line - main-nav-automapper (current HEAD)? Push access to mchelmb/... was
+    refused for this session, so I deliver patches, not pushes.
+Q3: Should scan_*.json exports stay untracked (now gitignored)? Active folder has 83 of them.

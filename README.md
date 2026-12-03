@@ -12,11 +12,6 @@ user base, an active discussion thread, and a track record this fork doesn't hav
 if you specifically want the features described below and are comfortable with a newer,
 less-tested codebase.
 
-## Releases
-
-- **V1.1.0 (latest):** [Download driver ZIP](https://github.com/mchelmb/flstudio-arturia-keylab-essential/releases/download/v1.1.0/FL-Studio-Arturia-KeyLab-Essential-NAV-v1.1.0.zip) · [Release notes](https://github.com/mchelmb/flstudio-arturia-keylab-essential/releases/tag/v1.1.0)
-- **V1.0.0:** [Download driver ZIP](https://github.com/mchelmb/flstudio-arturia-keylab-essential/releases/download/v1.0.0/FL-Studio-Arturia-KeyLab-Essential-NAV-v1.0.0.zip) · [Release notes](https://github.com/mchelmb/flstudio-arturia-keylab-essential/releases/tag/v1.0.0)
-
 ---
 
 ## Credit where it's due
@@ -67,10 +62,9 @@ This fork adds, on top of everything in rjuang's original:
   fixed behavior for all of them.
 - **FLEX-aware browsing** — encoder scroll and Enter drive FLEX's own preset list correctly
   (works best with FLEX's "flatten all packs" display mode).
-- **A dedicated mixer-master control** — fader 9 controls the mixer master in every mode and is
-  never forwarded to a plugin. The original KeyLab Essential 61's Encoder 9 does not transmit in
-  DAW Mode and is intentionally disabled; long-press PRESET to toggle the project-persisted
-  Encoder 8 VST-volume override instead.
+- **A dedicated master/VST-volume control scheme** — encoder 9 always controls the current
+  channel's own volume (distinct from any plugin's internal parameters); fader 9 always controls
+  the mixer master, in every mode, never forwarded to a plugin as a generic CC.
 - **A heuristic auto-mapper** for plugins with no hand-curated entry in `arturia_native_plugins.py`
   — scans a newly-selected plugin's exposed parameters, filters out inactive/structural ones,
   ranks the rest by a synthesis-performance priority hierarchy, and maps the results onto the
@@ -83,9 +77,8 @@ This fork adds, on top of everything in rjuang's original:
   can address plugins that reuse a name: `"Wave#2"` is the 2nd parameter called Wave, a bare
   repeated name takes the next unused one, and `39` / `"@39"` is a raw parameter index. Runs on a debounced settle timer so it doesn't remap mid-scroll while
   browsing presets, and scans in small chunks across multiple idle ticks so a large plugin can't
-  block controller responsiveness. Three modes (fixed hardware-label slots, fully dynamic
-  ranking, or saved-map-only) can be selected with a long CATEGORY press and are persisted
-  per-project. See
+  block controller responsiveness. Two fallback modes (fixed hardware-label slots, or fully
+  dynamic ranking), toggleable live with a long CATEGORY press, persisted per-project. See
   [docs/AUTO_MAPPER.md](docs/AUTO_MAPPER.md).
 - **A GUI-coherence watchdog** — FL Studio's scripting engine has no true threading and no direct
   way to detect a GUI stall; this fork infers one from irregular idle-tick spacing and resynchronizes
@@ -157,25 +150,6 @@ setting does and which are safe to change without understanding the code.
 Read before reporting a bug — it might already be a known, open issue:
 [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
 
-### Original KeyLab Essential 61: Encoder 9 is unavailable in DAW Mode
-
-The original, pre-MK3 KeyLab Essential 61 firmware does not emit a DAW-mode message for Encoder
-9. User Mode can expose ordinary MIDI assignments, but switching between DAW Mode and User Mode
-does not provide a reliable way to preserve the navigation controls and recover Encoder 9 at the
-same time. The workaround is therefore considered infeasible and Encoder 9 support is disabled.
-
-Long-pressing the PRESET button toggles a project-persisted Encoder 8 volume override. When enabled,
-Encoder 8 is hard-mapped to the volume parameter discovered in that VST's own exposed parameter
-list; long-press again to disable it. Because parameter indices and names vary by VST, the
-auto-mapper searches for the volume parameter during its scan.
-
-In Channel Plugin mode, the Part1/Next and Part2/Prev controls cycle through 16 parameter banks. Bank 0 uses the
-curated/native mapping and the normal auto-mapper; banks 1-15 expose the remaining ranked VST
-parameters as eight knobs plus eight faders per bank. Native-plugin hard maps apply to bank 0;
-the additional banks are populated from the VST's scanned parameter list.
-On the original Essential, the single LIVE/BANK button is a momentary trigger in DAW mode and
-advances the bank counter. Its LED is not used as a latched mode indicator. The MKII retains
-separate forward/backward Live Part controls.
 ---
 
 ## Feedback & Contributing
@@ -192,8 +166,8 @@ is, no warranty" terms.
 
 ## VST maps: types, learn, save
 
-`vst_default_maps.json` (next to the script) is the global heuristic map. Its `_types` section says
-what each kind of plugin favours (subtractive, wavetable, FM, sampler, modeled): 8 knob + 8 slider
+`vst_default_maps.json` (next to the script) is the single global heuristic file. Its `_types` section says
+what each kind of plugin favours (subtractive, wavetable, fm, sampler, modeled): 8 knob + 8 slider
 keyword slots, ranking tiers, and name hints used to classify an unknown plugin. A plugin entry can
 force its type with `"type"`. A plugin with no entry is added automatically (`"auto": true`) the
 first time it is scanned (`AUTO_MAP_ADD_NEW_VSTS` in `config.py`); delete `"auto"` once curated.
@@ -218,5 +192,17 @@ FLEX uses Up/Down keys; plugins with only an internal patch browser are detected
 console). **Left/Right arrows** enter parameter mode (`VST3>`): the arrows move a cursor over the 16 mapped
 knobs/faders (K1-K8, S1-S8, then the next curated page) and the jog edits that parameter; stepping past the
 end returns to patch mode. Override per plugin with `"patch_nav": "fl" | "keys" | "none"` in the JSON.
-The source repository includes `add_entries.py` for merging additional curated entries; it is a
-development utility and is not required by the deployed driver.
+`python add_entries.py <your vst_default_maps.json>` adds the curated Podolski / ATROPA / Vaporizer2 entries.
+
+## Menu (long-press CATEGORY)
+- Long-press CATEGORY (or the jog) toggles a sticky menu: no timeout, CATEGORY LED lit while active. Long-press again to exit.
+- Two-level menu: Windows > (6 windows) / Map Mode > (Fixed, Dynamic, Saved; current marked *) / VST Map > (Learn, Save, Clear). Jog press enters a submenu (first item < Back), picks a window (leaves the menu), sets a mode or runs an action (stays). Jog turns need MENU_JOG_DETENT clicks per step and are ignored 250 ms around a press.
+- Short-press CATEGORY keeps its plugin-browser / up-a-level behaviour.
+- Long-press Part/Next in plugin mode cycles Fixed / Dynamic / Saved map mode (mixer mode keeps its toggle).
+- LCD line 1 shows e.g. `ChanRack[1]`, `PianoRoll[2]`, `Playlist[7]`, `Mixer[5]`, `VST[3]`, `Browser`; the name is appended if it fits; `>` marks jog parameter mode.
+
+## LCD line 1 expand/collapse
+On a context change line 1 shows the full form (`ChanRack[2] Samp`) for STATUS_FULL_MS, then condenses to `ChR2: Sampler`; names too long for the line scroll left/right while idle. Tune STATUS_FULL_MS, STATUS_SCROLL_MS, STATUS_ABBR in config.py.
+
+## Unified patch ladder (jog in a plugin)
+Per plugin the jog tries, in order, until a step visibly changes the plugin: `fl` (FL preset calls) -> `param` (a Program/Preset/Patch/Bank parameter found by name, stepped with wrap-around) -> `keys` (Up/Down keystrokes) -> `pc` (MIDI Program Change, experimental). The working method is printed as a ready-to-paste `"patch_nav"` value; force one per plugin in `vst_default_maps.json` with `"patch_nav": "fl"|"param"|"keys"|"pc"|"none"`.

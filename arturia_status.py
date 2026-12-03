@@ -1,6 +1,7 @@
 """Persistent LCD status: the last real activity stays on screen, with a shortcode for where you
 are in FL Studio (BRW / CHR3 / PR2 / TRK5 / VST3 ...). Brief hints and unmapped presses flash on
 top and the previous activity returns afterwards, so the LCD always shows a coherent state."""
+import re
 import time
 
 import channels
@@ -35,6 +36,9 @@ class StatusLine:
         self._on_change = None
         self._ctx_cache = ('FL', '')
         self._ctx_time = 0
+        self._shown_key = None
+        self._since = 0
+        self._last_tick_text = None
 
     # --- wiring -------------------------------------------------------------------------------
     def set_context_fn(self, fn):
@@ -90,12 +94,58 @@ class StatusLine:
         except Exception:
             return ' '
 
+    def _short(self, code):
+        """'ChanRack[2]' -> 'ChR2:'  (abbreviations from config.STATUS_ABBR)."""
+        m = re.match(r'(\w+)\[(\d+)\]$', code)
+        abbr = getattr(config, 'STATUS_ABBR', {})
+        if m:
+            return abbr.get(m.group(1), m.group(1)[:3]) + m.group(2) + ':'
+        return abbr.get(code, code[:3]) + ':'
+
     def _line1(self):
         code, name = self.context()
-        text = code + self._tag
-        if name:
-            text += ' ' + name
-        return text[:LCD_WIDTH]
+        now = time.monotonic() * 1000
+        key = (code, name)
+        if key != self._shown_key:
+            self._shown_key = key
+            self._since = now
+        full_ms = getattr(config, 'STATUS_FULL_MS', 1500)
+        if now - self._since < full_ms:
+            text = code + self._tag
+            if name and len(text) + 1 < LCD_WIDTH:
+                text += ' ' + name
+            return text[:LCD_WIDTH]
+        head = self._short(code) + self._tag
+        room = LCD_WIDTH - len(head) - 1
+        if not name or room <= 0:
+            return head[:LCD_WIDTH]
+        if len(name) <= room:
+            return head + ' ' + name
+        # long name: ping-pong marquee (pause at both ends)
+        step = max(100, getattr(config, 'STATUS_SCROLL_MS', 350))
+        span = len(name) - room
+        pause = 3
+        cycle = 2 * (span + pause)
+        t = int((now - self._since - full_ms) // step) % cycle
+        if t < pause:
+            off = 0
+        elif t < pause + span:
+            off = t - pause
+        elif t < 2 * pause + span:
+            off = span
+        else:
+            off = span - (t - (2 * pause + span))
+        return head + ' ' + name[off:off + room]
+
+    def tick(self):
+        """Called from OnIdle: repaint when the time-driven line 1 (expand/collapse, marquee) changes."""
+        try:
+            text = self._line1()
+        except Exception:
+            return
+        if text != self._last_tick_text:
+            self._last_tick_text = text
+            self._changed()
 
     def _line2(self):
         if self._activity is None:
@@ -124,24 +174,24 @@ def make_context_fn(get_window, playlist_track_fn=None):
         w = get_window()
         ch = channels.selectedChannel()
         if w == midi.widBrowser:
-            return code_for('browser', 'BRW'), ''
+            return code_for('browser', 'Browser'), ''
         if w == midi.widPlugin:
             name = ''
             try:
                 name = ui.getFocusedPluginName() or ''
             except Exception:
                 pass
-            return '%s%d' % (code_for('plugin', 'VST'), ch + 1), name or channels.getChannelName(ch)
+            return '%s[%d]' % (code_for('plugin', 'VST'), ch + 1), name or channels.getChannelName(ch)
         if w == midi.widChannelRack:
-            return '%s%d' % (code_for('channel_rack', 'CHR'), ch + 1), channels.getChannelName(ch)
+            return '%s[%d]' % (code_for('channel_rack', 'ChanRack'), ch + 1), channels.getChannelName(ch)
         if w == midi.widPianoRoll:
             n = patterns.patternNumber()
-            return '%s%d' % (code_for('piano_roll', 'PR'), n), patterns.getPatternName(n)
+            return '%s[%d]' % (code_for('piano_roll', 'PianoRoll'), n), patterns.getPatternName(n)
         if w == midi.widPlaylist:
             tr = playlist_track_fn() if playlist_track_fn else 0
-            return '%s%d' % (code_for('playlist', 'PL'), tr), ''
+            return '%s[%d]' % (code_for('playlist', 'Playlist'), tr), ''
         if w == midi.widMixer:
             t = mixer.trackNumber()
-            return '%s%d' % (code_for('mixer', 'TRK'), t), mixer.getTrackName(t)
+            return '%s[%d]' % (code_for('mixer', 'Mixer'), t), mixer.getTrackName(t)
         return code_for('other', 'FL'), ''
     return fn

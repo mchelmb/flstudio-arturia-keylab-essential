@@ -49,3 +49,8 @@ htmlcov/
 *.tar.xz
 *.tar.zst
 ```
+# Local scan exports and working notes
+scan_*.json
+chat-summary.md
+changes.patch
+*.patch

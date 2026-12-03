@@ -457,6 +457,13 @@ def _migrate_legacy_map():
         debug.status('AutoMapper', 'JSON MIGRATION FAILED (vst_maps/ -> script folder): %s' % repr(e))
 
 
+def is_passthrough(plugin_name):
+    """True for plugins listed in config.PASSTHROUGH_PLUGINS (e.g. Analog Lab): never mapped,
+    scanned, healed or hijacked by the jog - their MIDI CC forwarding must keep working."""
+    lowered = (plugin_name or '').lower()
+    return any(tok in lowered for tok in getattr(config, 'PASSTHROUGH_PLUGINS', ()))
+
+
 _MAP_CACHE = [None, None]   # [mtime, parsed map]; reparsed only when the file changes
 
 
@@ -778,6 +785,8 @@ class AutoMapper:
     def NotifyChannelPlugin(self, channel_number, plugin_name, now_ms):
         """Call every idle tick with the currently selected channel + plugin name. Starts/resets
         the settle timer on a change; does nothing else (the pipeline only runs on commit)."""
+        if is_passthrough(plugin_name):
+            return
         key = (channel_number, plugin_name)
         if key == self._pending_key or key == self._last_key:
             return   # already queued, or already scanned: never re-scan the same plugin on every tick
@@ -917,6 +926,8 @@ class AutoMapper:
 
     def _commit(self, key, params, export=True):
         channel_number, plugin_name = key
+        if is_passthrough(plugin_name):
+            return
         debug_on = self._debug_enabled()
 
         if export:   # not on page flips: the plugin hasn't changed, so skip the disk write

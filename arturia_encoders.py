@@ -372,6 +372,8 @@ class ArturiaInputControls:
         if not ui.getFocused(WID_PLUGIN):
             return False
 
+        if arturia_auto_mapper.is_passthrough(ui.getFocusedPluginName()):
+            return False
         if arturia_auto_mapper.get_instance().LearnOnControl('slider', index):
             event.handled = True
             return True
@@ -462,6 +464,8 @@ class ArturiaInputControls:
         if not ui.getFocused(WID_PLUGIN):
             return False
 
+        if arturia_auto_mapper.is_passthrough(ui.getFocusedPluginName()):
+            return False   # e.g. Analog Lab: let the control be forwarded as a plain MIDI CC
         if arturia_auto_mapper.get_instance().LearnOnControl('knob', index):
             event.handled = True   # "Learn" is armed: this touch only selects the slot
             return True

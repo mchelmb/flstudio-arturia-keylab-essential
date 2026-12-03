@@ -4,6 +4,16 @@ This project is a focused fork of the Arturia KeyLab MIDI script originally deve
 Juang. Dates below reflect repository history and describe the major behavior changes, not every
 upstream change.
 
+## V1.1.1 - 2026-12-03
+
+- Added a sticky two-level CATEGORY-long menu (Windows / Map Mode / VST Map) with LED, no timeout and
+  jog guard/detent (`MENU_JOG_DETENT`); Part/Next long-press cycles the auto-map mode in plugin mode.
+- LCD line 1 now shows bracketed shortcodes (`ChanRack[1]`) that condense to `ChR1:` with a scrolling
+  name (`STATUS_FULL_MS`, `STATUS_SCROLL_MS`, `STATUS_ABBR`).
+- Browser jog shows the highlighted item; nav-mode timeout restarts on jog use and logs `[WindowNav] exit`.
+- Unified patch ladder for the jog: `fl` > `param` > `keys` > `pc`, with per-plugin `patch_nav` override.
+- Analog Lab passthrough, expanded `vst_default_maps.json`, `add_entries.py`/`merge_dumps.py` helpers.
+
 ## V1.1.0 - 2026-10-11
 
 - Added plugin-context jog patch stepping and mapped-parameter editing with Left/Right cursor

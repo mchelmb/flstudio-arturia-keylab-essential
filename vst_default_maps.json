@@ -8,23 +8,24 @@
         "knob": [
           "Filter 1 Cutoff",
           "Filter 1 Resonance",
-          "Osc 1 Level",
-          "Osc 1 Wave Frame",
+          "Oscillator 1 Level",
+          "Distortion Filter Resonance",
           "LFO 1 Frequency",
-          "LFO 1 Amount",
+          "Delay Filter Cutoff",
           "Filter 1 Drive",
           "Filter 1 Mix"
         ],
         "slider": [
-          "Env 1 Attack",
-          "Env 1 Decay",
-          "Env 1 Sustain",
-          "Env 1 Release",
-          "Env 2 Attack",
-          "Env 2 Decay",
-          "Env 2 Sustain",
-          "Env 2 Release"
-        ]
+          "Compressor Attack",
+          "Envelope 1 Decay",
+          "Envelope 1 Sustain",
+          "Compressor Release",
+          "Envelope 1 Attack",
+          "Envelope 1 Decay Power",
+          "Envelope 2 Sustain",
+          "Envelope 1 Release"
+        ],
+        "healed": "2026-10-12"
       },
       {
         "name": "Oscillators",
@@ -126,25 +127,26 @@
       {
         "name": "Core",
         "knob": [
-          "Filter 1 Cutoff",
-          "Filter 1 Resonance",
-          "Amp EG Attack",
-          "Amp EG Decay",
-          "Amp EG Sustain",
-          "Amp EG Release",
-          "Filter EG Attack",
-          "Filter EG Amount"
+          "Macros/M1: -",
+          "Macros/M2: -",
+          "Macros/M3: -",
+          "Macros/M4: -",
+          "Macros/M5: -",
+          "Macros/M6: -",
+          "Macros/M7: -",
+          "A Mixer/A Osc 1 Mute"
         ],
         "slider": [
-          "Amp EG Attack",
-          "Amp EG Decay",
-          "Amp EG Sustain",
-          "Amp EG Release",
-          "Filter EG Attack",
-          "Filter EG Decay",
-          "Filter EG Sustain",
-          "Filter EG Release"
-        ]
+          "Macros/M8: -",
+          "Global & FX/Send FX 1 Return",
+          "Global & FX/Send FX 2 Return",
+          "Global & FX/Send FX 3 Return",
+          "Global & FX/Send FX 4 Return",
+          "Global & FX/Global Volume",
+          "Global & FX/Active Scene",
+          "Global & FX/Scene Mode"
+        ],
+        "healed": "2026-11-17"
       },
       {
         "name": "Oscillators",
@@ -223,25 +225,26 @@
       {
         "name": "Core",
         "knob": [
-          "Filter 1 Cutoff",
-          "Filter 1 Resonance",
-          "Engine 1 Level",
-          "Engine 2 Level",
-          "LFO 1 Rate",
-          "LFO 1 Amount",
-          "Filter 1 Drive",
+          "Wavetable 1 Position",
+          "FX A1 Filter Cutoff",
+          "FX A1 Overdrive 1 Level",
+          "FX A1 Filter Resonance",
+          "FX A1 Flanger BL-20 LFO Rate",
+          "FX A1 Phaser LFO Amount",
+          "FX A1 Super Unison Detune",
           "Macro 1"
         ],
         "slider": [
-          "Amp Attack",
-          "Amp Decay",
-          "Amp Sustain",
-          "Amp Release",
-          "Filter Attack",
-          "Filter Decay",
-          "Filter Sustain",
-          "Filter Release"
-        ]
+          "Env Amp Attack",
+          "Env Amp Decay",
+          "Env Amp Sustain",
+          "Env Amp Release",
+          "Env 2 Attack",
+          "Env 2 Decay",
+          "Env 2 Sustain",
+          "Env 2 Release"
+        ],
+        "healed": "2026-11-25"
       },
       {
         "name": "Engines",
@@ -325,7 +328,7 @@
           "OSC1 Volume",
           "OSC1 Detune",
           "LFO1 Rate",
-          "LFO1 Amount",
+          "ENV3/Sustain",
           "VCF1 Drive",
           "ENV1 Attack"
         ],
@@ -338,7 +341,8 @@
           "ENV2 Decay",
           "ENV2 Sustain",
           "ENV2 Release"
-        ]
+        ],
+        "healed": "2026-10-12"
       },
       {
         "name": "Oscillators",
@@ -417,25 +421,26 @@
       {
         "name": "Core",
         "knob": [
-          "Cutoff",
-          "Resonance",
-          "Volume",
+          "Active #LFOG",
+          "Active #LFO1",
+          "WaveWarp",
+          "WarpModSrc",
+          "WarpModDepth",
+          "Active #Delay1",
           "Detune",
-          "LFO Rate",
-          "LFO Amount",
-          "Wave",
-          "Drive"
+          "Mix#1"
         ],
         "slider": [
-          "Attack",
+          "Attack#1",
           "Decay",
           "Sustain",
-          "Release",
-          "Filter Attack",
-          "Filter Decay",
-          "Filter Sustain",
-          "Filter Release"
-        ]
+          "Release#1",
+          "Attack#2",
+          "Delay",
+          "Sustain2",
+          "Release#2"
+        ],
+        "healed": "2026-11-02"
       }
     ]
   },
@@ -445,25 +450,26 @@
       {
         "name": "Core",
         "knob": [
-          "Cutoff",
-          "Resonance",
-          "Volume",
-          "Detune",
-          "LFO Rate",
-          "LFO Amount",
-          "Wave",
-          "Drive"
+          "MSEG1/Release Mode",
+          "LFO1/Sync",
+          "LFO1/Delay",
+          "LFO2/Sync",
+          "LFO2/Delay",
+          "MSEG1/Morph Mod Src",
+          "OSC1/Detune",
+          "MSEG1/Curve Morph"
         ],
         "slider": [
-          "Attack",
-          "Decay",
-          "Sustain",
-          "Release",
-          "Filter Attack",
-          "Filter Decay",
-          "Filter Sustain",
-          "Filter Release"
-        ]
+          "Env1/Attack",
+          "Env1/Decay",
+          "Env1/Sustain",
+          "Env1/Release",
+          "MSEG1/Attack Rate",
+          "Reverb/Decay",
+          "MSEG1/Morph Mod Dpt",
+          "MSEG1/Release Rate"
+        ],
+        "healed": "2026-11-02"
       }
     ]
   },
@@ -834,21 +840,22 @@
           "Macro 2",
           "Macro 3",
           "Macro 4",
-          "Macro 5",
-          "Macro 6",
-          "Macro 7",
-          "Macro 8"
+          "FXA Flanger Rate",
+          "FXA Phaser LFO Amount",
+          "P1 Sympathetic Resonance",
+          "P1 Volume"
         ],
         "slider": [
           "Macro 1",
           "Macro 2",
           "Macro 3",
           "Macro 4",
-          "Macro 5",
-          "Macro 6",
-          "Macro 7",
-          "Macro 8"
-        ]
+          "FXB Compressor Attack",
+          "P1 Duplex Scale Resonance",
+          "OnlySlot2 Sustain Deprecated",
+          "FXA Compressor Release"
+        ],
+        "healed": "2026-10-11"
       },
       {
         "name": "Filter + Amp",
@@ -1117,25 +1124,26 @@
       {
         "name": "Core",
         "knob": [
-          "Volume",
-          "Tone",
-          "Tremolo Rate",
-          "Tremolo Depth",
-          "Drive",
-          "Reverb",
-          "Bass",
-          "Treble"
+          "Tone Circuit / Preamp Volume",
+          "Timbre",
+          "Hammer Hardness",
+          "Dynamics",
+          "Reverb 1 Bypass",
+          "FX1 (Legacy) Reverb Size",
+          "Tonebar Resonance",
+          "Hammer Noise"
         ],
         "slider": [
-          "Volume",
-          "Tone",
-          "Tremolo Rate",
-          "Tremolo Depth",
-          "Drive",
-          "Reverb",
-          "Bass",
-          "Treble"
-        ]
+          "FX1 Compressor Attack",
+          "FX1 Compressor Release",
+          "Tone Circuit Model",
+          "Tone Circuit Tone",
+          "Tone Circuit Bass Boost",
+          "FX1 Distortion Overdrive Tone",
+          "Preamp Vibrato Speed",
+          "FX1 (Legacy) Reverb Predelay"
+        ],
+        "healed": "2026-11-23"
       }
     ]
   },
@@ -1145,25 +1153,26 @@
       {
         "name": "Core",
         "knob": [
-          "Cutoff",
-          "Resonance",
-          "Volume",
-          "Osc Mix",
-          "LFO Rate",
-          "LFO Amount",
-          "Filter Env Amount",
-          "Detune"
+          "LFO1/FreqMod Dpt",
+          "VCC/GlideMode",
+          "VCC/Glide",
+          "VCC/Glide2",
+          "Chrs1/Rate",
+          "PCore/Matrix1 Depth",
+          "LFO1/Delay",
+          "LFO2/Delay"
         ],
         "slider": [
-          "Attack",
-          "Decay",
-          "Sustain",
-          "Release",
-          "Filter Attack",
-          "Filter Decay",
-          "Filter Sustain",
-          "Filter Release"
-        ]
+          "ENV1/Attack",
+          "ENV1/Decay",
+          "ENV1/Sustain",
+          "ENV1/Release",
+          "ENV2/Attack",
+          "ENV2/Decay",
+          "ENV2/Sustain",
+          "ENV2/Release"
+        ],
+        "healed": "2026-10-12"
       }
     ]
   },
@@ -1332,17 +1341,17 @@
       {
         "name": "Core",
         "knob": [
-          "Cutoff",
-          "Resonance",
-          "Volume",
-          "Osc Level",
-          "LFO Rate",
-          "LFO Amount",
-          "Filter Env",
-          "Drive"
+          "Parameter 1",
+          "Parameter 2",
+          "Parameter 3",
+          "Parameter 4",
+          "Parameter 5",
+          "Parameter 6",
+          "Parameter 7",
+          "Parameter 8"
         ],
         "slider": [
-          "Attack",
+          "Bypass",
           "Decay",
           "Sustain",
           "Release",
@@ -1350,7 +1359,8 @@
           "Filter Decay",
           "Filter Sustain",
           "Filter Release"
-        ]
+        ],
+        "healed": "2026-10-11"
       }
     ]
   },
@@ -1360,25 +1370,26 @@
       {
         "name": "Core",
         "knob": [
-          "Cutoff",
-          "Resonance",
-          "Volume",
-          "Osc Mix",
+          "Operator A Level",
+          "Pitch Drift",
+          "LFO Waveform",
+          "Filter Cutoff",
           "LFO Rate",
-          "LFO Amount",
-          "Filter Env Amount",
-          "Detune"
+          "Pitchbend Range",
+          "LFO  Rate",
+          "LFO Sync"
         ],
         "slider": [
-          "Attack",
-          "Decay",
-          "Sustain",
-          "Release",
-          "Filter Attack",
-          "Filter Decay",
-          "Filter Sustain",
-          "Filter Release"
-        ]
+          "LFO Free",
+          "LFO Delay",
+          "Chorus Stage I",
+          "Chorus Stage II",
+          "Operator A Waveform",
+          "Operator A Inverse Waveform",
+          "Operator A Ratio",
+          "Operator A Velocity > Frequency"
+        ],
+        "healed": "2026-10-11"
       }
     ]
   },
@@ -1390,23 +1401,24 @@
         "knob": [
           "Cutoff",
           "Emphasis",
-          "Volume",
-          "Osc1 Level",
-          "Osc2 Level",
-          "Osc3 Level",
-          "Filter Contour",
-          "Loudness Contour"
+          "General Level",
+          "Voices/Osc detune",
+          "Lfo Rate",
+          "Chorus Depth",
+          "Decay",
+          "Level Osc1"
         ],
         "slider": [
-          "Filter Attack",
-          "Filter Decay",
-          "Filter Sustain",
-          "Loudness Attack",
-          "Loudness Decay",
-          "Loudness Sustain",
+          "VCA Attack",
+          "VCA Decay",
+          "VCA Sustain",
+          "Pedal Release",
+          "VCF Attack",
+          "VCF Decay",
           "Cutoff",
           "Emphasis"
-        ]
+        ],
+        "healed": "2026-10-11"
       }
     ]
   },
@@ -1445,25 +1457,26 @@
       {
         "name": "Core",
         "knob": [
-          "Volume",
-          "Cutoff",
-          "Resonance",
-          "Attack",
-          "Decay",
-          "Sustain",
-          "Release",
-          "Pan"
+          "Param 000",
+          "Param 001",
+          "Param 002",
+          "Param 003",
+          "Param 004",
+          "Param 005",
+          "Param 006",
+          "Param 007"
         ],
         "slider": [
-          "Attack",
-          "Decay",
-          "Sustain",
-          "Release",
-          "Filter Attack",
-          "Filter Decay",
-          "Filter Sustain",
-          "Filter Release"
-        ]
+          "Param 008",
+          "Param 009",
+          "Param 010",
+          "Param 011",
+          "Param 012",
+          "Param 013",
+          "Param 014",
+          "Param 015"
+        ],
+        "healed": "2026-10-12"
       }
     ]
   },
@@ -1473,25 +1486,26 @@
       {
         "name": "Core",
         "knob": [
-          "Volume",
-          "Cutoff",
-          "Resonance",
-          "Attack",
-          "Release",
-          "Pan",
-          "Tune",
-          "Start"
+          "Part 1 / Macros/P1 Macro 1",
+          "Part 1 / Macros/P1 Macro 2",
+          "Part 1 / Macros/P1 Macro 3",
+          "Part 1 / Macros/P1 Macro 4",
+          "Part 1 / Macros/P1 Macro 5",
+          "Part 1 / Macros/P1 Macro 6",
+          "Part 1 / Macros/P1 Macro 7",
+          "Part 1 / Macros/P1 Macro 8"
         ],
         "slider": [
-          "Attack",
-          "Decay",
-          "Sustain",
-          "Release",
-          "Filter Attack",
-          "Filter Decay",
-          "Filter Sustain",
-          "Filter Release"
-        ]
+          "Part 1 / Macros/P1 Macro 9",
+          "Part 1 / Macros/P1 Macro 10",
+          "Part 1 / Macros/P1 Macro 11",
+          "Part 1 / Macros/P1 Macro 12",
+          "Part 1 / Macros/P1 Macro 13",
+          "Part 1 / Macros/P1 Macro 14",
+          "Part 1 / Macros/P1 Macro 15",
+          "Part 1 / Macros/P1 Macro 16"
+        ],
+        "healed": "2026-10-12"
       }
     ]
   },
@@ -2613,7 +2627,6 @@
       }
     ]
   },
-
   "BBC Symphony Orchestra": {
     "auto": true,
     "type": "generic",
@@ -2639,6 +2652,1408 @@
           "Global Gain",
           "Global Pan",
           "Global Tune"
+        ]
+      }
+    ]
+  },
+  "Augmented MALLETS": {
+    "auto": true,
+    "type": "subtractive",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Layer A Filter Cutoff",
+          "Layer A Filter Resonance",
+          "Master Delay Send Level",
+          "Synth 1 Analog Unison Detune",
+          "Layer A FX1 Phaser LFO Rate",
+          "Layer A FX1 Phaser LFO Amount",
+          "Layer A Filter Env Amount",
+          "Master Volume"
+        ],
+        "slider": [
+          "Synth 1 VCA Attack",
+          "Synth 1 VCA Decay",
+          "Synth 1 VCA Sustain",
+          "Synth 1 VCA Release",
+          "Sampler 1 Attack",
+          "Sampler 1 Decay",
+          "Sampler 1 Sustain",
+          "Sampler 1 Release"
+        ]
+      }
+    ]
+  },
+  "CollaB3-V2-FREE": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Volume",
+          "Perc On/Off",
+          "Chorus",
+          "Drawbar 16",
+          "Drawbar 8",
+          "Drawbar 5 1/3",
+          "Drawbar 4",
+          "Drawbar 2 2/3"
+        ],
+        "slider": [
+          "Drawbar 2",
+          "Drawbar 1 3/6",
+          "Drawbar 1 1/3",
+          "Drawbar 1",
+          "Rotary",
+          "Bypass",
+          "Perc 2/3",
+          null
+        ]
+      }
+    ]
+  },
+  "DR-84": {
+    "auto": true,
+    "type": "subtractive",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Filter Cutoff Frequency",
+          "Group 3 Attack",
+          "Group 3 Decay",
+          "Group 3 Sustain",
+          "LFO Rate",
+          "LFO Depth",
+          "Group 3 Release",
+          "Gain"
+        ],
+        "slider": [
+          "Group 1 Attack",
+          "Group 1 Decay",
+          "Group 1 Sustain",
+          "Group 1 Release",
+          "Group 2 Attack",
+          "Group 2 Decay",
+          "Group 2 Sustain",
+          "Group 2 Release"
+        ]
+      }
+    ]
+  },
+  "Aeolus": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Reverb",
+          "Volume",
+          "Limiter",
+          "Manual III gain",
+          "Manual II gain",
+          "Manual I gain",
+          "Pedal gain",
+          null
+        ],
+        "slider": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    ]
+  },
+  "DDX10": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Vib Amt",
+          "Coarse",
+          "Vib Rate",
+          "Fine",
+          "Mod Init",
+          "Velocity",
+          "Wave",
+          "Thru"
+        ],
+        "slider": [
+          "Amp Att",
+          "Mod Dec",
+          "Mod Sus",
+          "Mod Rel",
+          "Octave",
+          "Amp Dec",
+          "Tuning",
+          "Amp Rel"
+        ]
+      }
+    ]
+  },
+  "NeoPiano": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Dry:Reverb Mix",
+          "MachineID",
+          "Keycode",
+          "Inst File",
+          "Data",
+          "Master Volume dB",
+          "Harmonic Gain (dB)",
+          "Harmonic Shift (Oct)"
+        ],
+        "slider": [
+          "Damping Time(ms)",
+          "Damping Tracking %",
+          "Sustain Pedal",
+          "Release Damping %",
+          "Note No Damp",
+          "Hammer Off Level %",
+          "Hammer Off Mode",
+          "Sym.Res Level %"
+        ]
+      }
+    ]
+  },
+  "Fruity DrumSynth Live": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "C4 - Osc1 Frequency",
+          "C4 - Osc2 Envelope Shape: Exp <> Lin",
+          "C4 - Envelope Re-Trigger Rate",
+          "C4 - Waveform Mix: Noise <> Wave",
+          "C4 - Envelope Re-Trigger Decay",
+          "C#4 - Osc1 Envelope Decay Time",
+          "C#4 - Osc2 Envelope Shape: Exp <> Lin",
+          "C#4 - Osc2 Decay Time"
+        ],
+        "slider": [
+          "C4 - Osc2 Envelope Attack Time",
+          "C4 - Osc1 Envelope Decay Time",
+          "C#4 - Waveform Mix: Noise <> Wave",
+          "C4 - Envelope Release Time",
+          "C#4 - Osc2 Envelope Attack Time",
+          "C4 - Osc2 Decay Time",
+          "C#4 - Envelope Re-Trigger Decay",
+          "C#4 - Envelope Release Time"
+        ]
+      }
+    ]
+  },
+  "Integrate": {
+    "auto": true,
+    "type": "subtractive",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Master Cutoff",
+          "Filter A Resonance",
+          "Amp A Attack",
+          "Oscillator A1 Detune",
+          "Phaser LFO Rate",
+          "Chorus Depth",
+          "Amp A Decay",
+          "Master Volume"
+        ],
+        "slider": [
+          "Mod Env 1 Attack",
+          "Mod Env 1 Decay",
+          "Amp A Sustain",
+          "Amp A Release",
+          "Mod Env 2 Attack",
+          "Mod Env 2 Decay",
+          "Amp B Sustain",
+          "Amp B Release"
+        ]
+      }
+    ]
+  },
+  "JE8086": {
+    "auto": true,
+    "type": "subtractive",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "A CUTOFF SLOPE",
+          "A FLT RESONANCE",
+          "A OSC BALANCE",
+          "A UNISON DETUNE",
+          "A LFO1 RATE",
+          "A Lfo2DepthSelect",
+          "A FLT CUTOFF FREQ",
+          " MASTER VOLUME"
+        ],
+        "slider": [
+          "A PITCH ENV ATTACK",
+          "A PITCH ENV DECAY",
+          "A FLT ENV SUSTAIN",
+          "A FLT ENV RELEASE",
+          "A FLT ENV ATTACK",
+          "A FLT ENV DECAY",
+          "A AMP ENV SUSTAIN",
+          "A AMP ENV RELEASE"
+        ]
+      }
+    ]
+  },
+  "Altitude": {
+    "auto": true,
+    "type": "subtractive",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Filter F1 Cutoff",
+          "Filter F1 Resonance",
+          "Amp Sustain Level",
+          "Analog Osc 1 Unison Detune",
+          "Phaser LFO Rate",
+          "Chorus Depth",
+          "Filter F2 Cutoff",
+          "Master Volume"
+        ],
+        "slider": [
+          "Amp Attack Time",
+          "Amp Decay Time",
+          "Envelope 1 Sustain Level",
+          "Amp Release Time",
+          "Envelope 1 Attack Time",
+          "Envelope 1 Decay Time",
+          "Envelope 2 Sustain Level",
+          "Envelope 1 Release Time"
+        ]
+      }
+    ]
+  },
+  "ExtraBold": {
+    "auto": true,
+    "type": "subtractive",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Filter Cutoff",
+          "Filter Resonance",
+          "Amp Envelope Sustain Level",
+          "Oscillator 1 Fine Pitch",
+          "LFO 1 Rate",
+          "Filter LFO Amount",
+          "Filter Mod Env Amount",
+          "Master Volume"
+        ],
+        "slider": [
+          "Amp Envelope Attack Time",
+          "Amp Envelope Decay Time",
+          "Mod Envelope Sustain Level",
+          "Amp Envelope Release Time",
+          "Mod Envelope Attack Time",
+          "Mod Envelope Decay Time",
+          "Filter 2 Cutoff",
+          "Mod Envelope Release Time"
+        ]
+      }
+    ]
+  },
+  "Fruity Reeverb 2": {
+    "auto": true,
+    "type": "subtractive",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Filter cutoff envelope - Use envelope",
+          "Filter resonance envelope - Use envelope",
+          "Filter cutoff envelope - Sustain level",
+          "Mod 1 Fine",
+          "Panning envelope - Attack tension",
+          "Volume envelope - Attack time",
+          "Volume envelope - Decay time",
+          "Volume envelope - Use envelope"
+        ],
+        "slider": [
+          "Panning envelope - Attack time",
+          "Panning envelope - Decay time",
+          "Panning envelope - Sustain level",
+          "Panning envelope - Release time",
+          "Panning LFO - Attack time",
+          "Panning envelope - Decay tension",
+          "Volume envelope - Sustain level",
+          "Panning envelope - Release tension"
+        ],
+        "healed": "2026-11-17"
+      }
+    ]
+  },
+  "SimSynth Live": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Osc1 Level",
+          "SVF Emphasis",
+          "LFO Rate",
+          "Osc1 LFO",
+          "Osc1 Env",
+          "Osc2 Level",
+          "Osc2 LFO",
+          "Osc2 Env"
+        ],
+        "slider": [
+          "Env Attack",
+          "Env Decay",
+          "Env Sustain",
+          "Env Release",
+          "SVF Env Attack",
+          "SVF Env Decay",
+          "SVF Env Sustain",
+          "SVF Env Release"
+        ]
+      }
+    ]
+  },
+  "Ogun": {
+    "auto": true,
+    "type": "subtractive",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Filter frequency",
+          "Filter resonance",
+          "Master level",
+          "Master fine pitch",
+          "Volume - LFO speed (phase)",
+          "Chorus depth",
+          "Reverb decay",
+          "Unison volume"
+        ],
+        "slider": [
+          "Volume - Attack time scale",
+          "Timbre pre-decay",
+          "Volume - Sustain level offset",
+          "Timbre release time",
+          "Filter frequency - Attack time scale",
+          "Timbre decay time",
+          "Filter frequency - Sustain level offset",
+          "Volume - Release time scale"
+        ]
+      }
+    ]
+  },
+  "MIDI Out": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "General MIDI patch",
+          "Unnamed parameter 1",
+          "Unnamed parameter 2",
+          "Unnamed parameter 3",
+          "Unnamed parameter 4",
+          "Unnamed parameter 5",
+          "Unnamed parameter 6",
+          "Unnamed parameter 7"
+        ],
+        "slider": [
+          "Unnamed parameter 8",
+          "Unnamed parameter 9",
+          "Unnamed parameter 10",
+          "Unnamed parameter 11",
+          "Unnamed parameter 12",
+          "Unnamed parameter 13",
+          "Unnamed parameter 14",
+          "Unnamed parameter 15"
+        ]
+      }
+    ]
+  },
+  "Kepler": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "HPF Frequency",
+          "VCF Reso",
+          "LFO rate",
+          "Tempo sync LFO rate",
+          "DCO PWM",
+          "Arpeggio",
+          "Arpeggio mode",
+          "Arpeggio range"
+        ],
+        "slider": [
+          "Envelope attack",
+          "Envelope decay",
+          "Envelope sustain",
+          "Envelope release",
+          "Arpeggio rate",
+          "Tempo sync ARP rate",
+          "LFO delay time",
+          "LFO trigger mode"
+        ]
+      }
+    ]
+  },
+  "Kepler Exo": {
+    "auto": true,
+    "type": "subtractive",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Cutoff",
+          "Resonance",
+          "DCO1 Level",
+          "DCO2 Detune",
+          "LFO1 Rate",
+          "Cutoff Key Follow",
+          "Env1->Cutoff Polarity",
+          "DCO1 Sub Osc Volume"
+        ],
+        "slider": [
+          "Env1 Attack",
+          "Env1 Decay",
+          "Env1 Sustain",
+          "Env1 Release",
+          "Env2 Attack",
+          "Env2 Decay",
+          "Env2 Sustain",
+          "Env2 Release"
+        ]
+      }
+    ]
+  },
+  "Fruity Voltage Controller": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Left offset, main out",
+          "Right offset, main out",
+          "Left offset, out 2",
+          "Right offset, out 2",
+          "Left offset, out 3",
+          "Right offset, out 3",
+          "Left offset, out 4",
+          "Right offset, out 4"
+        ],
+        "slider": [
+          "Left scale, main out",
+          "Right scale, main out",
+          "Left scale, out 2",
+          "Right scale, out 2",
+          "Left scale, out 3",
+          "Right scale, out 3",
+          "Left scale, out 4",
+          "Right scale, out 4"
+        ]
+      }
+    ]
+  },
+  "Drumaxx": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Channel 1: LOW frequency",
+          "Channel 1: LOW reso",
+          "Channel 1: Membrane cutoff",
+          "Channel 1: Membrane shape",
+          "Channel 1: SOF decay",
+          "Channel 2: Mallet decay",
+          "Channel 2: Membrane decay",
+          "Channel 2: Membrane cutoff"
+        ],
+        "slider": [
+          "Channel 1: MID attack",
+          "Channel 1: Mallet decay",
+          "Channel 2: Membrane shape",
+          "Limiter Release",
+          "Channel 2: MID attack",
+          "Channel 1: Membrane decay",
+          "Channel 2: SOF decay",
+          "Channel 3: Mallet decay"
+        ]
+      }
+    ]
+  },
+  "DirectWave Player": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "01: Efx Rng Mix",
+          "01: Efx Bit Mix",
+          "01: Efx Phs Mix",
+          "01: Mix Del Amt",
+          "01: Mix Chr Amt",
+          "01: Mix Rev Amt",
+          "01: Mix Dry Amt",
+          "02: Efx Rng Mix"
+        ],
+        "slider": [
+          "02: Efx Bit Mix",
+          "01: Efx Dec Mix",
+          "02: Efx Phs Mix",
+          "02: Mix Del Amt",
+          "02: Mix Chr Amt",
+          "02: Efx Dec Mix",
+          "02: Mix Rev Amt",
+          "02: Mix Dry Amt"
+        ]
+      }
+    ]
+  },
+  "Dashboard": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Patch number#1",
+          "Patch number#2",
+          "Patch number#3",
+          "Patch number#4",
+          "Patch number#5",
+          "Patch number#6",
+          "Patch number#7",
+          "Patch number#8"
+        ],
+        "slider": [
+          "Patch number#9",
+          "Patch number#10",
+          "Patch number#11",
+          "Patch number#12",
+          "Patch number#13",
+          "Patch number#14",
+          "Patch number#15",
+          "Patch number#16"
+        ]
+      }
+    ]
+  },
+  "Autogun": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Master level",
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "slider": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    ]
+  },
+  "FL Slayer": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "String",
+          "Coils",
+          "Pickup position",
+          "Tone",
+          "Slap Level",
+          "Fret Level",
+          "Harmonic",
+          "Damp"
+        ],
+        "slider": [
+          "Velocity VScale",
+          "Velocity DScale",
+          "Amp Type",
+          "Drive",
+          "Presence",
+          "Feedback",
+          "EQ Low",
+          "EQ Mid"
+        ]
+      }
+    ]
+  },
+  "Slicex": {
+    "auto": true,
+    "type": "subtractive",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Art group 1 - Filter cutoff envelope / LFO amount",
+          "Art group 1 - Filter resonance",
+          "Master level",
+          "Art group 1 - Filter cutoff frequency",
+          "Art group 1 - Panning - LFO speed (phase)",
+          "Art group 2 - Filter cutoff envelope / LFO amount",
+          "Art group 1 - Filter cutoff frequency - Decay time scale",
+          "Art group 1 - Volume - Attack time scale"
+        ],
+        "slider": [
+          "Art group 1 - Panning - Attack time scale",
+          "Art group 1 - Panning - Decay time scale",
+          "Art group 1 - Panning - Sustain level offset",
+          "Art group 1 - Panning - Release time scale",
+          "Art group 1 - Filter cutoff frequency - Attack time scale",
+          "Art group 1 - Volume - Decay time scale",
+          "Art group 1 - Volume - Sustain level offset",
+          "Art group 1 - Volume - Release time scale"
+        ]
+      }
+    ]
+  },
+  "WASP": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "�M0\u0005#1",
+          "�M0\u0005#2",
+          "�M0\u0005#3",
+          "�M0\u0005#4",
+          "�M0\u0005#5",
+          "�M0\u0005#6",
+          "�M0\u0005#7",
+          "�M0\u0005#8"
+        ],
+        "slider": [
+          "�M0\u0005#9",
+          "�M0\u0005#10",
+          "�M0\u0005#11",
+          "�M0\u0005#12",
+          "�M0\u0005#13",
+          "�M0\u0005#14",
+          "�M0\u0005#15",
+          "�M0\u0005#16"
+        ]
+      }
+    ]
+  },
+  "WASP XT": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "�M0\u0005#1",
+          "�M0\u0005#2",
+          "�M0\u0005#3",
+          "�M0\u0005#4",
+          "�M0\u0005#5",
+          "�M0\u0005#6",
+          "�M0\u0005#7",
+          "�M0\u0005#8"
+        ],
+        "slider": [
+          "�M0\u0005#9",
+          "�M0\u0005#10",
+          "�M0\u0005#11",
+          "�M0\u0005#12",
+          "�M0\u0005#13",
+          "�M0\u0005#14",
+          "�M0\u0005#15",
+          "�M0\u0005#16"
+        ]
+      }
+    ]
+  },
+  "Fruity Slicer 2": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Cutoff",
+          "Slice 3 Attack",
+          "Slice 4 Attack",
+          "Slice 5 Attack",
+          "Slice 6 Attack",
+          "Slice 7 Attack",
+          "Slice 8 Attack",
+          "Slice 9 Attack"
+        ],
+        "slider": [
+          "Slice 1 Attack",
+          "Slice 10 Attack",
+          "Slice 11 Attack",
+          "Slice 1 Release",
+          "Slice 2 Attack",
+          "Slice 12 Attack",
+          "Slice 13 Attack",
+          "Slice 2 Release"
+        ]
+      }
+    ]
+  },
+  "SoundFont Player": {
+    "auto": true,
+    "type": "subtractive",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Initial filter cutoff",
+          "LFO 2 predelay",
+          "Reverb send level (multiplier)",
+          "Modulation",
+          "LFO 2 amount",
+          "LFO 2 speed",
+          null,
+          "Chorus send level (multiplier)"
+        ],
+        "slider": [
+          "Env 2 attack time",
+          "Env 2 decay time",
+          "Env 2 sustain level",
+          "Env 2 release time",
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    ]
+  },
+  "Poizone": {
+    "auto": true,
+    "type": "subtractive",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Filter cutoff",
+          "Filter resolution",
+          "Osc balance",
+          "Osc B detune",
+          "LFO rate",
+          "LFO amount",
+          "EG amount",
+          "Gain"
+        ],
+        "slider": [
+          "Amplifier attack",
+          "Amplifier decay",
+          "Amplifier sustain",
+          "Amplifier release",
+          "EG attack",
+          "EG decay",
+          "EG sustain",
+          "EG release"
+        ]
+      }
+    ]
+  },
+  "Sawer": {
+    "auto": true,
+    "type": "subtractive",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Filter cutoff ",
+          "Filter resolution",
+          "Master level",
+          "Unison detune",
+          "LFO speed",
+          "LFO amount",
+          "LFO attack",
+          "Sub-saw level"
+        ],
+        "slider": [
+          "Master attack",
+          "Master decay",
+          "Master sustain",
+          "Master release",
+          "EGF attack",
+          "EGF decay",
+          "EGF sustain",
+          "EGF release"
+        ]
+      }
+    ]
+  },
+  "Toxic Biohazard": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Flt Cutoff",
+          "O1 Mix",
+          "Flang1 Rate",
+          "Flang1 Depth",
+          "O2 Mix",
+          "O3 Mix",
+          "O4 Mix",
+          "O5 Mix"
+        ],
+        "slider": [
+          "Master Atk",
+          "Rev1 Decay",
+          "Master Sus",
+          "Master Rel",
+          "Flt EG Atk",
+          "Rev2 Decay",
+          "Flt EG Sus",
+          "Flt EG Rel"
+        ]
+      }
+    ]
+  },
+  "Transistor Bass": {
+    "auto": true,
+    "type": "subtractive",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Cutoff",
+          "Resonance",
+          "Cutoff key follow",
+          "Reverb decay",
+          "LFO -> Pulse width rate",
+          "Pulse width",
+          "LFO -> Pulse width amount",
+          "Volume"
+        ],
+        "slider": [
+          "Distortion drive",
+          "Decay",
+          "Reverb",
+          "Reverb low cut",
+          "Reverb high cut",
+          "Minimum decay",
+          "Reverb predelay",
+          "Reverb predelay feedback"
+        ]
+      }
+    ]
+  },
+  "BeepMap": {
+    "auto": true,
+    "type": "subtractive",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Filter cutoff envelope - Use envelope",
+          "Filter resonance envelope - Use envelope",
+          "Panning envelope - Sustain level",
+          "Panning envelope - Attack tension",
+          "Volume envelope - Attack time",
+          "Volume envelope - Decay time",
+          "Volume envelope - Release time",
+          "Volume envelope - Use envelope"
+        ],
+        "slider": [
+          "Panning envelope - Attack time",
+          "Panning envelope - Decay time",
+          "Volume envelope - Sustain level",
+          "Panning envelope - Release time",
+          "Panning LFO - Attack time",
+          "Panning envelope - Decay tension",
+          "Filter cutoff envelope - Sustain level",
+          "Panning envelope - Release tension"
+        ]
+      }
+    ]
+  },
+  "Oxo Synth2": {
+    "auto": true,
+    "type": "subtractive",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "filter freq",
+          "filter resonance",
+          "osc mix",
+          "unison detune",
+          "chorus rate",
+          "lfo1 depth",
+          "unison mode",
+          "Volume"
+        ],
+        "slider": [
+          "amp attack",
+          "amp decay",
+          "amp sustain",
+          "amp release",
+          "filter attack",
+          "filter decay",
+          "filter sustain",
+          "filter release"
+        ]
+      }
+    ]
+  },
+  "FSVR": {
+    "auto": true,
+    "type": "fm",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "P1 Algorithm",
+          "P1 Feedback",
+          "Volume",
+          "P1 Op1 Level",
+          "P1 Op2 Level",
+          "P1 Op3 Level",
+          "Fseq Level Velocity",
+          "P1 Op1 Coarse"
+        ],
+        "slider": [
+          "P1 Attack",
+          "P1 Decay",
+          "Insertion Level",
+          "P1 Release",
+          "P1 Receive Sustain",
+          "P1 Dry Level",
+          "Velocity Curve",
+          "P1 Op1 Fine"
+        ]
+      }
+    ]
+  },
+  "MS2000R": {
+    "auto": true,
+    "type": "subtractive",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Filter Cutoff",
+          "Filter Resonance",
+          "Amp Level",
+          "Effects Mod/Delay key",
+          "OSC1 Control 1",
+          "FX Depth / Feedback",
+          "OSC1 Control 2",
+          "Power / Volume"
+        ],
+        "slider": [
+          "EG1 Attack",
+          "EG1 Decay",
+          "EG1 Sustain",
+          "EG1 Release",
+          "EG2 Attack",
+          "EG2 Decay",
+          "EG2 Sustain",
+          "EG2 Release"
+        ]
+      }
+    ]
+  },
+  "MonoFury": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "CutOff",
+          "Reso",
+          "MG1 Rate",
+          "Detune",
+          "PWM",
+          "PWM Src",
+          "KeyAssgn",
+          "Trigger"
+        ],
+        "slider": [
+          "AutoDamp",
+          "Hold",
+          "Chord #1",
+          "Chord #2",
+          "Chord #3",
+          "Chord #4",
+          "Volume",
+          "OutRange"
+        ]
+      }
+    ]
+  },
+  "UVIWorkstation": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Host Automation 1",
+          "Host Automation 2",
+          "Host Automation 3",
+          "Host Automation 4",
+          "Host Automation 5",
+          "Host Automation 6",
+          "Host Automation 7",
+          "Host Automation 8"
+        ],
+        "slider": [
+          "Host Automation 9",
+          "Host Automation 10",
+          "Host Automation 11",
+          "Host Automation 12",
+          "Host Automation 13",
+          "Host Automation 14",
+          "Host Automation 15",
+          "Host Automation 16"
+        ]
+      }
+    ]
+  },
+  "TetraOP": {
+    "auto": true,
+    "type": "subtractive",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Filter1 Cutoff",
+          "Filter1 Resonance",
+          "A Level",
+          "A Unison Detune",
+          "Phaser LFO Rate",
+          "Phaser LFO Depth",
+          "Env2 Attack",
+          "B Level"
+        ],
+        "slider": [
+          "Env1 Attack",
+          "Env1 Decay",
+          "Env1 Sustain",
+          "Env1 Release",
+          "Env1 Attack Tension",
+          "Env1 Decay Tension",
+          "Env2 Sustain",
+          "Env1 Release Tension"
+        ]
+      }
+    ]
+  },
+
+  "AMBIKA KONTROLLER": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "1 Switch (Animation)#1",
+          "1 Switch (Animation)#2",
+          "1 Switch (Animation)#3",
+          "1 Switch (Animation)#4",
+          "1 Switch (Animation)#5",
+          "2 Switch (Animation)#1",
+          "2 Switch (Animation)#2",
+          "2 Switch (Animation)#3"
+        ],
+        "slider": [
+          "2 Switch (Animation)#4",
+          "2 Switch (Animation)#5",
+          "3 Switch (Animation)#1",
+          "3 Switch (Animation)#2",
+          "3 Switch (Animation)#3",
+          "3 Switch (Animation)#4",
+          "3 Switch (Animation)#5",
+          "4 Switch (Animation)#1"
+        ]
+      }
+    ]
+  },
+
+  "The Synth Palace": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Bypass",
+          "Program",
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "slider": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    ]
+  },
+
+  "FB-7999": {
+    "auto": true,
+    "type": "subtractive",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "VCF Cutoff",
+          "VCF Resonance",
+          "OSC1 Level",
+          "OSC2 Detune",
+          "MG Delay",
+          "Delay Time",
+          "Delay Factor",
+          "Volume"
+        ],
+        "slider": [
+          "VCF EG Attack",
+          "VCF EG Decay",
+          "VCF EG Sustain",
+          "VCF EG Release",
+          "VCA EG Attack",
+          "VCA EG Decay",
+          "VCA EG Sustain",
+          "VCA EG Release"
+        ]
+      }
+    ]
+  },
+
+  "BRUNO-III": {
+    "auto": true,
+    "type": "sampler",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "MASTER LEVEL",
+          "ATTACK#1",
+          "RELEASE#1",
+          "DECAY#2",
+          "SAMPLER LOOP IN RELEASE",
+          "CK_Osc_Pitch_Adj Octave#1",
+          "COMP PAN",
+          "REVERB DECAY"
+        ],
+        "slider": [
+          "ATTACK#2",
+          "DECAY#1",
+          "SUSTAIN#1",
+          "RELEASE#2",
+          "ARP START-MODE",
+          "I-Loop Sam S1 P1",
+          "SUSTAIN#2",
+          "CK_Osc_Pitch_Adj Octave#2"
+        ]
+      }
+    ]
+  },
+
+  "FB-3300": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Cutoff#1",
+          "Cutoff#2",
+          "Cutoff#3",
+          "PWM Int#1",
+          "PWM Src#1",
+          "PWM Int#2",
+          "PWM Src#2",
+          "PWM Int#3"
+        ],
+        "slider": [
+          "EM Atk#1",
+          "PWM Src#3",
+          "EM Sus#1",
+          "EM Rel#1",
+          "EM Atk#2",
+          "Tune C#1",
+          "EM Sus#2",
+          "Over Rel#1"
+        ]
+      }
+    ]
+  },
+
+  "WhispAir": {
+    "auto": true,
+    "type": "subtractive",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Cutoff",
+          "Resonance",
+          "Level Osc 1",
+          "Unison Detune",
+          "MG 1 Sync Rate",
+          "Chorus Depth",
+          "Lin EG 1 Attack",
+          "Volume"
+        ],
+        "slider": [
+          "Filter EG Attack",
+          "Filter EG Decay",
+          "Filter EG Sustain",
+          "Filter EG Release",
+          "Amp EG Attack",
+          "Amp EG Decay",
+          "Amp EG Sustain",
+          "Amp EG Release"
+        ]
+      }
+    ]
+  },
+
+  "VB-1": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Shape",
+          "Damper",
+          "PickUp",
+          "Pick",
+          "Volume",
+          null,
+          null,
+          null
+        ],
+        "slider": [
+          null,
+          null,
+          null,
+          "Release",
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    ]
+  },
+
+  "tonus_2620_1047filt": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "Filt-Freq",
+          "Mix1 Level",
+          "LFO-Rate",
+          "LFO-Vibr Depth",
+          "Mix2 Level",
+          "MixIn 1",
+          "MixIn 2",
+          "Osc2-PWM"
+        ],
+        "slider": [
+          "Osc2-PWM In",
+          "A440",
+          "Bend Range",
+          "E Sw In a",
+          "E Sw In b",
+          "Env1 A",
+          "Env1 D",
+          "Env1 R"
+        ]
+      }
+    ]
+  },
+
+  "Qyooo": {
+    "auto": true,
+    "type": "generic",
+    "pages": [
+      {
+        "name": "Auto",
+        "knob": [
+          "A1 Freq",
+          "A1 Reso",
+          "Osc 1 PWM#1",
+          "Osc 1 PWM#2",
+          "Osc 2 PWM#1",
+          "Osc 2 PWM#2",
+          "Osc 3 PWM#1",
+          "Osc 3 PWM#2"
+        ],
+        "slider": [
+          "Voices",
+          "Version",
+          "Volume",
+          "MstrTune",
+          "Portamnt",
+          "Velocity",
+          "PB Range",
+          "Osc 1 Vol"
         ]
       }
     ]

@@ -8,8 +8,16 @@ jog edits the cursor's parameter. Stepping past either end moves to the next/pre
 Patch stepping uses FL's own preset calls where the plugin supports them (plugins.getPresetCount()
 > 1). Plugins with only an internal patch browser are detected, reported once on the console, and
 the jog falls back to telling you to use the arrows. A JSON entry can force the behaviour with
-"patch_nav": "fl" | "keys" | "none".
+"patch_nav": "fl" | "param" | "keys" | "pc" | "none".
+
+Unified patch ladder (tried in order until one is seen to change the plugin, ~2 steps each):
+  fl     FL's own preset calls (VST2 programs, VST3 program lists)
+  param  a program/preset/patch/bank parameter found by name (VST2/3/CLAP exposing one)
+  keys   real Up/Down keystrokes to the plugin window (plugins with their own browser)
+  pc     MIDI Program Change sent to the plugin (experimental; the plugin must listen to it)
+The one that worked is reported on the console as a ready-to-paste "patch_nav" value.
 """
+import re
 import time
 
 import channels
@@ -24,6 +32,9 @@ from arturia_status import get_instance as get_status
 
 PATCH = 0
 PARAM = 1
+LADDER = ('fl', 'param', 'keys', 'pc')
+MISS_LIMIT = 2
+PARAM_NAME_RE = re.compile(r'^\s*(program|prog|preset|patch|bank|sound|instrument|patch\s*select|preset\s*select)\b', re.I)
 PROBE_DELAY_MS = 1200     # big plugins load a patch slowly; judge the step only after this
 FP_MAX = 200
 
@@ -44,6 +55,8 @@ class PluginJog:
         self._misses = {}
         self._probe = None
         self._last_act_ms = 0
+        self._prog_param = {}   # plugin -> param index or None
+        self._pc_prog = {}      # plugin -> last Program Change number sent
 
     # ------------------------------------------------------------------ context
     def _ctx(self):
@@ -51,6 +64,8 @@ class PluginJog:
             name = ui.getFocusedPluginName()
         except Exception:
             name = None
+        if arturia_auto_mapper.is_passthrough(name):
+            name = None   # Analog Lab etc.: jog/arrows keep their original behaviour
         return channels.selectedChannel(), name
 
     def _sync(self, ch, name):
@@ -209,7 +224,7 @@ class PluginJog:
             return mode
         entry = arturia_auto_mapper._find_entry(arturia_auto_mapper._load_user_vst_map(), name)
         forced = entry.get('patch_nav') if isinstance(entry, dict) else None
-        if forced in ('fl', 'keys', 'none'):
+        if forced in LADDER or forced == 'none':
             mode = forced
         elif name in getattr(config, 'PATCH_NAV_KEYS_PLUGINS', ()):
             mode = 'keys'
@@ -246,15 +261,21 @@ class PluginJog:
 
     def _patch_step(self, ch, name, delta):
         mode = self._nav_mode(ch, name)
-        if mode == 'keys':
-            return bool(self._keys and self._keys(delta))
+        if mode == 'param':
+            return self._step_param(ch, name, delta)
+        if mode == 'pc':
+            return self._step_pc(ch, name, delta)
         if mode == 'none':
             self._display('Patch n/a', 'Use arrows', True)
             return True
         before = (self._fingerprint(ch), self._preset_name(ch)) if name not in self._verified else None
         try:
-            for _ in range(abs(delta)):
-                (plugins.nextPreset if delta > 0 else plugins.prevPreset)(ch)
+            if mode == 'keys':
+                if not (self._keys and self._keys(delta)):
+                    return False
+            else:
+                for _ in range(abs(delta)):
+                    (plugins.nextPreset if delta > 0 else plugins.prevPreset)(ch)
         except Exception as e:
             debug.status('Jog', '%s: preset call failed (%s) -> patch stepping off' % (name, repr(e)))
             self._nav[name] = 'none'
@@ -264,6 +285,85 @@ class PluginJog:
                 self._probe = {'key': (ch, name), 'before': before}
             self._probe['due'] = time.monotonic() * 1000 + PROBE_DELAY_MS
         self._display('Patch ' + ('>' if delta > 0 else '<'), self._preset_name(ch)[:8])
+        return True
+
+    # ---- param strategy: a program/preset parameter stepped through its discrete values
+    def _find_prog_param(self, ch, name):
+        if name in self._prog_param:
+            return self._prog_param[name]
+        found = None
+        try:
+            count = plugins.getParamCount(ch)
+            for i in range(min(count, 512)):
+                if PARAM_NAME_RE.match(plugins.getParamName(i, ch) or ''):
+                    found = i
+                    break
+        except Exception:
+            pass
+        self._prog_param[name] = found
+        return found
+
+    def _step_param(self, ch, name, delta):
+        idx = self._find_prog_param(ch, name)
+        if idx is None:
+            return self._advance(ch, name, delta, 'no program/preset parameter found')
+        try:
+            n = plugins.getPresetCount(ch)
+        except Exception:
+            n = 0
+        steps = (n - 1) if n and n > 1 else 127
+        cur = plugins.getParamValue(idx, ch)
+        before = plugins.getParamValueString(idx, ch)
+        pos = int(round(cur * steps)) + (1 if delta > 0 else -1) * abs(delta)
+        pos = pos % (steps + 1)
+        plugins.setParamValue(pos / float(steps), idx, ch)
+        after = plugins.getParamValueString(idx, ch)
+        if after == before and abs(plugins.getParamValue(idx, ch) - cur) < 1e-6:
+            return self._advance(ch, name, delta, 'program parameter did not move')
+        self._verified.add(name)
+        self._display('Patch ' + ('>' if delta > 0 else '<'), (after or str(pos))[:8])
+        return True
+
+    # ---- pc strategy: MIDI Program Change straight to the plugin (experimental)
+    def _step_pc(self, ch, name, delta):
+        import device
+        from types import SimpleNamespace
+        prog = (self._pc_prog.get(name, 0) + (1 if delta > 0 else -1) * abs(delta)) % 128
+        self._pc_prog[name] = prog
+        status = 0xC0
+        ev = SimpleNamespace(status=status, data1=prog, data2=0, midiId=status, midiChan=0,
+                             midiChanEx=0, handled=False, timestamp=0, sysex=None,
+                             inEv=prog, outEv=0, isIncrement=False, res=0, pmeFlags=0, port=0,
+                             controlNum=prog, controlVal=0)
+        try:
+            device.forwardMIDICC(ev)
+        except Exception as e:
+            return self._advance(ch, name, delta, 'MIDI Program Change not accepted: %r' % e)
+        self._display('Patch PC', 'Prog %d' % prog)
+        self._arm_probe(ch, name)
+        return True
+
+    def _arm_probe(self, ch, name):
+        if name in self._verified:
+            return
+        if self._probe is None or self._probe['key'] != (ch, name):
+            self._probe = {'key': (ch, name), 'before': (self._fingerprint(ch), self._preset_name(ch))}
+        self._probe['due'] = time.monotonic() * 1000 + PROBE_DELAY_MS
+
+    def _advance(self, ch, name, delta, why):
+        """Moves this plugin to the next strategy on the ladder (or reports there is none left)."""
+        cur = self._nav.get(name, 'fl')
+        pos = LADDER.index(cur) if cur in LADDER else -1
+        if pos + 1 < len(LADDER):
+            nxt = LADDER[pos + 1]
+            self._nav[name] = nxt
+            self._misses[name] = 0
+            self._probe = None
+            debug.status('Jog', '%s: %s (%s) -> trying "%s"' % (name, cur, why, nxt))
+            return self._patch_step(ch, name, delta)
+        self._nav[name] = 'none'
+        debug.status('Jog', '%s: no patch method worked (%s) - use arrows' % (name, why))
+        self._display('Patch n/a', 'Use arrows', True)
         return True
 
     def idle(self, now_ms):
@@ -288,13 +388,21 @@ class PluginJog:
         renamed = bool(name_before) and self._preset_name(ch) != name_before
         if changed or renamed:
             self._verified.add(name)
-            debug.status('Jog', '%s: patch stepping OK (%d params changed%s)' % (
-                name, changed, ', preset name changed' if renamed else ''))
+            debug.status('Jog', '%s: patch stepping OK via "%s" (%d params changed%s) - to pin it: '
+                         '"patch_nav": "%s"' % (name, self._nav.get(name), changed,
+                                                 ', preset name changed' if renamed else '',
+                                                 self._nav.get(name)))
         else:
             self._misses[name] = self._misses.get(name, 0) + 1
-            if self._misses[name] == 2:
-                # Informational only - never switch stepping off automatically (a slow patch load
-                # looks the same as 'no effect'). Force it per plugin in the JSON if needed.
-                debug.status('Jog', '%s: no visible change after 2 patch steps (slow load, or the '
-                             'plugin keeps its own patch list). Set "patch_nav": "none" or "keys" '
-                             'in vst_default_maps.json if stepping is unwanted' % name)
+            if self._misses[name] >= MISS_LIMIT:
+                # Nothing visibly changed after 2 steps: move down the ladder (the next jog turn uses it).
+                cur = self._nav.get(name, 'fl')
+                pos = LADDER.index(cur) if cur in LADDER else len(LADDER)
+                if pos + 1 < len(LADDER):
+                    self._nav[name] = LADDER[pos + 1]
+                    self._misses[name] = 0
+                    debug.status('Jog', '%s: "%s" showed no change after %d steps -> next jog turn '
+                                 'tries "%s"' % (name, cur, MISS_LIMIT, LADDER[pos + 1]))
+                else:
+                    debug.status('Jog', '%s: no ladder method visibly changed the patch - use arrows '
+                                 '(or "patch_nav": "none")' % name)

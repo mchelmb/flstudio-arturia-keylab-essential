@@ -47,6 +47,7 @@ STALL_THRESHOLD_MS = 250
 # Safety timeout: if the window-select/window-nav modal is left open this long with no completing
 # action (e.g. a release event was lost during a stall), auto-return to a normal state.
 WINDOW_MODE_TIMEOUT_MS = 15000
+MENU_JOG_GUARD_MS = 250
 # How often (at most) to refresh the cached "what window is focused" state via ui.getFocused().
 # Polling this on an idle interval instead of on every single button/knob event both cuts down on
 # work done in the hot path and gives one canonical place where our view of focus gets refreshed.
@@ -102,6 +103,10 @@ class ArturiaMidiProcessor:
         # Wall-clock (monotonic) timestamp of when we entered window-select/window-nav mode, used
         # to detect a stuck modal (e.g. a release event lost during a GUI stall) and auto-recover.
         self._window_mode_entered_ms = 0
+        self._menu_sticky = False
+        self._menu_level = None
+        self._menu_stamp_ms = 0
+        self._menu_accum = 0
         self._locked_mode = 0
         self._random = _random.Random()
         self._mixer_plugins_visible = False
@@ -459,11 +464,88 @@ class ArturiaMidiProcessor:
         else:
             transport.globalTransport(midi.FPT_Jog, delta)
 
+    _MODE_LABELS = (('Fixed Slots', 'FIXED_SLOTS'), ('Dynamic Ranked', 'DYNAMIC_RANKED'),
+                    ('Saved Only', 'SAVED_ONLY'))
+
+    def _menu_items(self):
+        lvl = self._menu_level
+        if lvl is None:
+            return [('Windows >', 'sub', 'Windows'), ('Map Mode >', 'sub', 'Map Mode'),
+                    ('VST Map >', 'sub', 'VST Map')]
+        back = [('< Back', 'back', None)]
+        if lvl == 'Windows':
+            return back + [(n, 'window', w) for n, w in self._window_targets]
+        if lvl == 'Map Mode':
+            try:
+                cur = arturia_auto_mapper.get_instance()._get_mode()
+            except Exception:
+                cur = None
+            return back + [(('*' if m == cur else '') + label, 'mode', m) for label, m in self._MODE_LABELS]
+        return back + [('Learn', 'action', self._menu_learn), ('Save', 'action', self._menu_save),
+                       ('Clear', 'action', self._menu_clear)]
+
+    def _set_map_mode(self, mode):
+        mapper = arturia_auto_mapper.get_instance()
+        for _ in range(3):
+            if mapper._get_mode() == mode:
+                break
+            mapper.ToggleMode()
+        self._display_hint('Auto-Map Mode', dict((m, l) for l, m in self._MODE_LABELS).get(mode, mode))
+
+    def _cycle_map_mode(self):
+        new_mode = arturia_auto_mapper.get_instance().ToggleMode()
+        labels = {
+            arturia_auto_mapper.MODE_FIXED_SLOTS: 'Fixed Slots',
+            arturia_auto_mapper.MODE_DYNAMIC_RANKED: 'Dynamic Ranked',
+            arturia_auto_mapper.MODE_SAVED_ONLY: 'Saved Only',
+        }
+        self._display_hint('Auto-Map Mode', labels.get(new_mode, new_mode))
+
+    def _menu_learn(self):
+        arturia_auto_mapper.get_instance().ArmLearn(channels.channelNumber())
+
+    def _menu_save(self):
+        n = arturia_auto_mapper.get_instance().SaveOverrides(channels.channelNumber())
+        self._display_hint('VST Map Saved' if n else 'Nothing to save', '%d slots' % n if n else '')
+
+    def _menu_clear(self):
+        arturia_auto_mapper.get_instance().ClearOverrides(channels.channelNumber())
+        self._display_hint('VST Map', 'Cleared')
+
+    def _menu_stamp(self):
+        self._menu_stamp_ms = time.monotonic() * 1000
+        self._menu_accum = 0
+
+    def _set_menu_led(self, on):
+        try:
+            self._controller.lights().SetLights({ArturiaLights.ID_NAVIGATION_CATEGORY:
+                                                 ArturiaLights.LED_ON if on else ArturiaLights.LED_OFF})
+        except Exception:
+            pass
+
+    def _leave_menu(self):
+        self._window_select_mode = False
+        self._menu_sticky = False
+        self._set_menu_led(False)
+        try:
+            self._controller.paged_display().SetActivePage('status')
+        except Exception:
+            pass
+
+    def _toggle_menu(self):
+        if self._window_select_mode and self._menu_sticky:
+            self._leave_menu()
+            self._display_hint('Menu', 'Off')
+        else:
+            self._enter_window_select()
+
     def _show_window_target(self):
-        if not self._window_targets:
-            return
-        name, window = self._window_targets[self._window_select_index]
-        self._display_hint('WINDOW SELECT', name)
+        items = self._menu_items()
+        self._window_select_index = min(self._window_select_index, len(items) - 1)
+        title = 'MENU' if self._menu_level is None else 'MENU>' + self._menu_level
+        pd = self._controller.paged_display()
+        pd.SetPageLines('menu', line1=title, line2=items[self._window_select_index][0], update=False)
+        pd.SetActivePage('menu')    # sticky: stays until the menu is left (no expiry, no status bleed-through)
 
     def _enter_window_select(self):
         # Start on the currently focused target when possible.
@@ -475,8 +557,12 @@ class ArturiaMidiProcessor:
                     break
             except Exception:
                 pass
-        self._window_select_index = focused_index
+        self._menu_level = None
+        self._window_select_index = 0
+        self._menu_stamp()
         self._window_select_mode = True
+        self._menu_sticky = True
+        self._set_menu_led(True)
         self._window_nav_mode = False
         self._window_nav_target = None
         self._window_mode_entered_ms = time.monotonic() * 1000
@@ -487,14 +573,35 @@ class ArturiaMidiProcessor:
     def _focus_window_target(self):
         if not self._window_targets:
             return
-        name, window = self._window_targets[self._window_select_index]
+        name, kind, window = self._menu_items()[self._window_select_index]
+        self._menu_stamp()
+        if kind in ('sub', 'back'):
+            self._menu_level = window
+            self._window_select_index = 0
+            self._show_window_target()
+            self._button_hold_action_committed = True
+            return
+        if kind == 'mode':
+            self._set_map_mode(window)
+            self._show_window_target()
+            self._button_hold_action_committed = True
+            return
+        if kind == 'action':
+            try:
+                window()
+            except Exception:
+                debug.status('Menu', 'ERROR: ' + traceback.format_exc().strip().splitlines()[-1])
+            self._menu_level = None
+            self._window_select_index = 0
+            self._button_hold_action_committed = True
+            return
         try:
+            self._leave_menu()
             ui.showWindow(window)
             ui.setFocused(window)
             if window == midi.widPlugin:
                 channels.focusEditor(channels.selectedChannel())
             self._window_nav_target = window
-            self._window_select_mode = False
             self._window_nav_mode = True
             self._window_mode_entered_ms = time.monotonic() * 1000
             # We just told FL what to focus - update the cache immediately rather than waiting up
@@ -544,6 +651,10 @@ class ArturiaMidiProcessor:
         """Drops out of window-select/window-nav mode back to a normal state, if active."""
         if not (self._window_select_mode or self._window_nav_mode):
             return
+        if self._menu_sticky and self._window_select_mode:
+            return      # the menu is a toggle: only CATEGORY-long / jog-long / picking a window leaves it
+        debug.status('WindowNav', 'exit: %s (idle %d ms, target %s)' % (
+            reason, time.monotonic() * 1000 - self._window_mode_entered_ms, str(self._window_nav_target)))
         self._window_select_mode = False
         self._window_nav_mode = False
         self._window_nav_target = None
@@ -613,8 +724,11 @@ class ArturiaMidiProcessor:
             self._last_idle_ms = time.monotonic() * 1000
 
         self._jog.idle(now_ms)
+        if now_ms - getattr(self, '_status_tick_ms', 0) >= 200:
+            self._status_tick_ms = now_ms
+            self._status.tick()
         if self._window_select_mode or self._window_nav_mode:
-            if now_ms - self._window_mode_entered_ms > WINDOW_MODE_TIMEOUT_MS:
+            if not self._menu_sticky and now_ms - self._window_mode_entered_ms > WINDOW_MODE_TIMEOUT_MS:
                 self._exit_window_modes('Timed out')
 
     def _legacy_plugin_keys(self, delta):
@@ -632,6 +746,12 @@ class ArturiaMidiProcessor:
             direction = midi.FPT_Down if delta > 0 else midi.FPT_Up
             for _ in range(abs(delta)):
                 ui.navigateBrowser(direction, 0)
+            try:
+                caption = ui.getFocusedNodeCaption()
+            except Exception:
+                caption = ''
+            if caption:
+                self._display_hint('Browser', str(caption))
         elif window in (midi.widMixer, midi.widChannelRack, midi.widPlaylist, midi.widPianoRoll):
             direction = ui.down if delta > 0 else ui.up
             for _ in range(abs(delta)):
@@ -652,11 +772,22 @@ class ArturiaMidiProcessor:
         return True
 
     def _window_nav_turn(self, delta):
+        if self._window_nav_mode:
+            self._window_mode_entered_ms = time.monotonic() * 1000     # activity keeps nav mode alive
         if self._window_select_mode:
-            count = len(self._window_targets)
-            self._window_select_index = (self._window_select_index + delta) % count
-            self._show_window_target()
             self._button_hold_action_committed = True
+            now = time.monotonic() * 1000
+            if now - self._menu_stamp_ms < MENU_JOG_GUARD_MS:
+                return True         # knob wobble around a click
+            self._menu_accum += delta
+            detent = max(1, int(getattr(config, 'MENU_JOG_DETENT', 2)))
+            if abs(self._menu_accum) < detent:
+                return True
+            step = 1 if self._menu_accum > 0 else -1
+            self._menu_accum = 0
+            count = len(self._menu_items())
+            self._window_select_index = (self._window_select_index + step) % count
+            self._show_window_target()
             return True
 
         if not self._window_nav_mode or self._window_nav_target is None:
@@ -1134,15 +1265,8 @@ class ArturiaMidiProcessor:
             debug.log('OnCategory', 'Not plugin/browser window: %s' % str(window))
 
     def OnCategoryLongPress(self, event):
-        new_mode = arturia_auto_mapper.get_instance().ToggleMode()
-        labels = {
-            arturia_auto_mapper.MODE_FIXED_SLOTS: 'Fixed Slots',
-            arturia_auto_mapper.MODE_DYNAMIC_RANKED: 'Dynamic Ranked',
-            arturia_auto_mapper.MODE_SAVED_ONLY: 'Saved Only',
-        }
-        label = labels.get(new_mode, new_mode)
-        self._display_hint('Auto-Map Mode', label)
-        debug.log('OnCategoryLongPress', 'Toggled auto-map mode to %s' % new_mode)
+        self._toggle_menu()
+        self._button_hold_action_committed = True
 
     def OnPreset(self, event):
         """Short press advances a preset; long press toggles the Encoder 8 volume override."""
@@ -1181,6 +1305,8 @@ class ArturiaMidiProcessor:
 
     def OnNavigationKnobShortPress(self, event):
         debug.log('OnNavigationKnobShortPress', 'Dispatched', event=event)
+        if self._window_nav_mode:
+            self._window_mode_entered_ms = time.monotonic() * 1000
         if (self._jog.in_param_mode() and not self._window_select_mode and not self._window_nav_mode
                 and self._get_focused_window() == midi.widPlugin):
             # Jog press while editing a parameter = back to patch stepping
@@ -1233,7 +1359,7 @@ class ArturiaMidiProcessor:
 
     def OnNavigationKnobLongPress(self, event):
         debug.log('OnNavigationKnobLongPress', 'Dispatched', event=event)
-        self._enter_window_select()
+        self._toggle_menu()
 
     def OnNavigationKnobPressed(self, event):
         # Kept as the original normal short-press behaviour.  Long-press handling
@@ -1274,7 +1400,10 @@ class ArturiaMidiProcessor:
 
     def OnBankNextLongPress(self, event):
         debug.log('OnBankNext (long)', 'Dispatched', event=event)
-        self._controller.encoders().ToggleKnobMode()
+        if self._controller.encoders().IsPluginMode():
+            self._cycle_map_mode()
+        else:
+            self._controller.encoders().ToggleKnobMode()
 
     def OnBankPrev(self, event):
         self._detect_long_press(event, self.OnBankPrevShortPress, self.OnBankPrevLongPress)

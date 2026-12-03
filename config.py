@@ -143,9 +143,9 @@ AUTO_MAP_EXCLUDED_PLUGINS = frozenset({
 # Unmapped buttons / notes flash briefly and the previous activity returns.
 STATUS_FLASH_MS = 2500          # how long a new hint shows full-width before the status page returns
 STATUS_SHOW_NOTES = True        # flash notes / pad hits briefly (does not replace the last activity)
-STATUS_CODES = {                # shortcodes (the number is the channel / track / pattern)
-    'browser': 'BRW', 'plugin': 'VST', 'channel_rack': 'CHR', 'piano_roll': 'PR',
-    'playlist': 'PL', 'mixer': 'TRK', 'other': 'FL',
+STATUS_CODES = {                # LCD shortcodes; the number in [ ] is the channel / track / pattern
+    'browser': 'Browser', 'plugin': 'VST', 'channel_rack': 'ChanRack', 'piano_roll': 'PianoRoll',
+    'playlist': 'Playlist', 'mixer': 'Mixer', 'other': 'FL',
 }
 
 # Jog in a plugin window: default = step patches. Arrow Left/Right move a cursor over the 16 mapped
@@ -154,3 +154,18 @@ JOG_PARAM_TIMEOUT_S = 8         # idle seconds in parameter mode before the jog 
 JOG_PARAM_STEP = 0.01           # value change per jog click while editing a parameter (0-1 scale)
 # Plugins whose patch list is driven by real Up/Down keystrokes instead of FL's preset calls.
 PATCH_NAV_KEYS_PLUGINS = ('FLEX',)
+
+# Plugins that do their own thing with the KeyLab (e.g. Analog Lab mode): this script stays out of the
+# way completely - no auto-mapping, no jog/arrow capture, knobs/faders/buttons are forwarded as plain
+# MIDI CCs exactly like the original script. Case-insensitive substring match on the plugin name.
+PASSTHROUGH_PLUGINS = ('analog lab',)
+
+# Menu jog: clicks per menu step (1 = every click; 2 = less twitchy). Turns within 250 ms of a press are ignored.
+MENU_JOG_DETENT = 2
+
+# LCD line 1: full name (e.g. 'ChanRack[2] Samp') for STATUS_FULL_MS, then it condenses to 'ChR2: Sampler'
+# and a long name scrolls left/right while idle.
+STATUS_FULL_MS = 1500
+STATUS_SCROLL_MS = 350
+STATUS_ABBR = {'Browser': 'Brw', 'VST': 'VST', 'ChanRack': 'ChR', 'PianoRoll': 'PnR',
+               'Playlist': 'PL', 'Mixer': 'Mix', 'FL': 'FL'}
