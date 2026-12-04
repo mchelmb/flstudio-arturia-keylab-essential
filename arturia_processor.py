@@ -32,7 +32,7 @@ from arturia_jog import PluginJog
 SCRIPT_VERSION = general.getVersion()
 
 # Long-press the main navigation encoder to enter window selection.
-WINDOW_SELECT_LONG_PRESS_MS = 500
+WINDOW_SELECT_LONG_PRESS_MS = int(getattr(config, 'LONG_PRESS_MS', 350))
 
 # --------------------[ GUI-coherence watchdog settings ]------------------------------------------
 # FL Studio's scripting engine is single-threaded/cooperative: OnIdle only fires when FL's main
@@ -47,7 +47,7 @@ STALL_THRESHOLD_MS = 250
 # Safety timeout: if the window-select/window-nav modal is left open this long with no completing
 # action (e.g. a release event was lost during a stall), auto-return to a normal state.
 WINDOW_MODE_TIMEOUT_MS = 15000
-MENU_JOG_GUARD_MS = 250
+MENU_JOG_GUARD_MS = int(getattr(config, 'MENU_JOG_GUARD_MS', 120))
 # How often (at most) to refresh the cached "what window is focused" state via ui.getFocused().
 # Polling this on an idle interval instead of on every single button/knob event both cuts down on
 # work done in the hot path and gives one canonical place where our view of focus gets refreshed.
@@ -70,7 +70,7 @@ BROWSER_UP_LEVEL_KEY = 'backspace'
 
 # Deliberately longer than the usual 450ms long-press threshold - toggling the auto-mapper mode
 # changes a setting, not a navigation action, so it shouldn't be easy to trigger by accident.
-AUTO_MAPPER_MODE_TOGGLE_LONG_PRESS_MS = 2000
+AUTO_MAPPER_MODE_TOGGLE_LONG_PRESS_MS = int(getattr(config, 'LONG_PRESS_MS', 350))
 
 if SCRIPT_VERSION >= 8:
     import plugins
@@ -741,6 +741,21 @@ class ArturiaMidiProcessor:
                 fallback()
         return True
 
+    def _flex_column(self, direction):
+        """FLEX (2026.2+) has two browse columns. Left/Right arrows send real Left/Right keystrokes so the
+        jog (Up/Down keys) moves in the chosen column. Only for plugins in config.FLEX_COLUMN_PLUGINS."""
+        try:
+            name = ui.getFocusedPluginName() or ''
+        except Exception:
+            return False
+        if name not in getattr(config, 'FLEX_COLUMN_PLUGINS', ()):
+            return False
+        keys = getattr(config, 'FLEX_COLUMN_KEYS', ('left', 'right'))
+        if not Actions.fl_windows_shortcut(keys[0] if direction < 0 else keys[1]):
+            return False
+        self._display_hint(name[:16], 'Browse: ' + ('Left col' if direction < 0 else 'Right col'))
+        return True
+
     def _navigate_window(self, window, delta, implicit=False):
         if window == midi.widBrowser:
             direction = midi.FPT_Down if delta > 0 else midi.FPT_Up
@@ -780,7 +795,7 @@ class ArturiaMidiProcessor:
             if now - self._menu_stamp_ms < MENU_JOG_GUARD_MS:
                 return True         # knob wobble around a click
             self._menu_accum += delta
-            detent = max(1, int(getattr(config, 'MENU_JOG_DETENT', 2)))
+            detent = max(1, int(getattr(config, 'MENU_JOG_DETENT', 1)))
             if abs(self._menu_accum) < detent:
                 return True
             step = 1 if self._menu_accum > 0 else -1
@@ -831,7 +846,7 @@ class ArturiaMidiProcessor:
         elif window in (midi.widMixer, midi.widChannelRack, midi.widPlaylist, midi.widPianoRoll):
             transport.globalTransport(midi.FPT_Jog, -1)
             self._display_hint('Navigate', 'Left')
-        elif window == midi.widPlugin and self._jog.arrow(-1):
+        elif window == midi.widPlugin and (self._flex_column(-1) or self._jog.arrow(-1)):
             pass
         else:
             debug.log('NavLeft', 'Unhandled window type')
@@ -851,7 +866,7 @@ class ArturiaMidiProcessor:
         elif window in (midi.widMixer, midi.widChannelRack, midi.widPlaylist, midi.widPianoRoll):
             transport.globalTransport(midi.FPT_Jog, 1)
             self._display_hint('Navigate', 'Right')
-        elif window == midi.widPlugin and self._jog.arrow(1):
+        elif window == midi.widPlugin and (self._flex_column(1) or self._jog.arrow(1)):
             pass
         else:
             debug.log('NavRight', 'Unhandled window type')
@@ -1064,7 +1079,9 @@ class ArturiaMidiProcessor:
         else:
             channels.muteChannel(channels.selectedChannel())
 
-    def _detect_long_press(self, event, short_fn, long_fn, duration_ms=450):
+    def _detect_long_press(self, event, short_fn, long_fn, duration_ms=None):
+        if duration_ms is None:
+            duration_ms = int(getattr(config, 'LONG_PRESS_MS', 350))
         control_id = event.controlNum
         if self._is_pressed(event):
             task = self._controller.scheduler().ScheduleTask(lambda: long_fn(event), delay=duration_ms)

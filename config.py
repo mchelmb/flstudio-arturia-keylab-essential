@@ -154,6 +154,12 @@ JOG_PARAM_TIMEOUT_S = 8         # idle seconds in parameter mode before the jog 
 JOG_PARAM_STEP = 0.01           # value change per jog click while editing a parameter (0-1 scale)
 # Plugins whose patch list is driven by real Up/Down keystrokes instead of FL's preset calls.
 PATCH_NAV_KEYS_PLUGINS = ('FLEX',)
+# FLEX 2026.2+ double browser: Left/Right arrows send real Left/Right keys (jog = Up/Down) to switch column.
+# Set to () to keep the arrows as the parameter cursor in FLEX.
+FLEX_COLUMN_PLUGINS = ('FLEX',)
+FLEX_COLUMN_KEYS = ('left', 'right')
+# Hold time for every long-press button (CATEGORY, PRESET, Part/Next, jog ...). Lower = snappier.
+LONG_PRESS_MS = 350
 
 # Plugins that do their own thing with the KeyLab (e.g. Analog Lab mode): this script stays out of the
 # way completely - no auto-mapping, no jog/arrow capture, knobs/faders/buttons are forwarded as plain
@@ -161,7 +167,8 @@ PATCH_NAV_KEYS_PLUGINS = ('FLEX',)
 PASSTHROUGH_PLUGINS = ('analog lab',)
 
 # Menu jog: clicks per menu step (1 = every click; 2 = less twitchy). Turns within 250 ms of a press are ignored.
-MENU_JOG_DETENT = 2
+MENU_JOG_DETENT = 1
+MENU_JOG_GUARD_MS = 120         # ignore jog turns this long right after a press (click wobble)
 
 # LCD line 1: full name (e.g. 'ChanRack[2] Samp') for STATUS_FULL_MS, then it condenses to 'ChR2: Sampler'
 # and a long name scrolls left/right while idle.

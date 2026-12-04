@@ -4,6 +4,12 @@ This project is a focused fork of the Arturia KeyLab MIDI script originally deve
 Juang. Dates below reflect repository history and describe the major behavior changes, not every
 upstream change.
 
+## V1.1.2 - 2026-12-04
+
+- FLEX double-browser: Left/Right arrows switch browse column (`FLEX_COLUMN_PLUGINS`, `FLEX_COLUMN_KEYS`).
+- One configurable long-press time (`LONG_PRESS_MS`, default 350 ms) for all long-press buttons.
+- Menu jog moves one step per click (`MENU_JOG_DETENT` 1, `MENU_JOG_GUARD_MS` 120).
+
 ## V1.1.1 - 2026-12-03
 
 - Added a sticky two-level CATEGORY-long menu (Windows / Map Mode / VST Map) with LED, no timeout and
