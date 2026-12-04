@@ -54,3 +54,4 @@ scan_*.json
 chat-summary.md
 changes.patch
 *.patch
+!.vscode/tasks.json

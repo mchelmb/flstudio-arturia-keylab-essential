@@ -11,7 +11,8 @@
 #     .\deploy.ps1 -Destination "D:\SomeOther\Hardware\my-script"
 
 param(
-    [string]$Destination = "$env:USERPROFILE\Documents\Image-Line\FL Studio\Settings\Hardware\flstudio-arturia-keylab-essential-nav"
+    [string]$Destination = "$env:USERPROFILE\Documents\Image-Line\FL Studio\Settings\Hardware\flstudio-arturia-keylab-essential-nav",
+    [switch]$Preview    # list what would be copied, change nothing
 )
 
 $ErrorActionPreference = 'Stop'
@@ -42,6 +43,23 @@ if ($foundStubs.Count -gt 0) {
     $foundStubs | ForEach-Object { Write-Host "    $_" -ForegroundColor Yellow }
     Write-Host "  These will NOT be copied. Consider deleting them from source too." -ForegroundColor Yellow
     Write-Host ""
+}
+
+if ($Preview) {
+    Write-Host "PREVIEW - nothing is copied." -ForegroundColor Yellow
+    Get-ChildItem -Path $source -Filter *.py -File | Where-Object {
+        ($flBuiltins -notcontains [System.IO.Path]::GetFileNameWithoutExtension($_.Name)) -and ($excludeFiles -notcontains $_.Name)
+    } | ForEach-Object {
+        $d = Join-Path $Destination $_.Name
+        $state = if (-not (Test-Path $d)) { 'new    ' } elseif ((Get-FileHash $d).Hash -ne (Get-FileHash $_.FullName).Hash) { 'changed' } else { 'same   ' }
+        Write-Host "$state $($_.Name)"
+    }
+    foreach ($f in @('vst_default_maps.json')) {
+        $d = Join-Path $Destination $f
+        $state = if (-not (Test-Path $d)) { 'new    ' } elseif ((Get-FileHash $d).Hash -ne (Get-FileHash (Join-Path $source $f)).Hash) { 'changed' } else { 'same   ' }
+        Write-Host "$state $f"
+    }
+    return
 }
 
 if (-not (Test-Path $Destination)) {
