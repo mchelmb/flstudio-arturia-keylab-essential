@@ -1,6 +1,5 @@
 # Roadmap
 
-
 | ID | Milestone | Exit criteria |
 |----|-----------|---------------|
 | M1 | V1.1.0 released | Jog patch/param, LCD status, learn/save/clear (DONE) |

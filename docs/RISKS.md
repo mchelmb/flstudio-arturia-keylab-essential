@@ -1,6 +1,5 @@
 # Risks
 
-
 | ID | Risk | L | I | Mitigation |
 |----|------|---|---|------------|
 | R-1 | Idle work blocks FL's main thread (low-end PCs) | M | H | Time-budgeted chunked scan, scan cache, watchdog, latency gate while recording |

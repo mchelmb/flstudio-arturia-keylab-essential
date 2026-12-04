@@ -1,6 +1,5 @@
 # Scope
 
-
 **Core ring**
 - Auto-mapper (scan, rank, JSON overlay, overrides, three modes) and 16-bank knob/slider paging.
 - Window select/navigation and the CATEGORY-long menu; jog patch/parameter editing; LCD status line.

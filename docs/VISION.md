@@ -1,6 +1,5 @@
 # Vision
 
-
 **Purpose.** A focused fork of rjuang's Arturia KeyLab FL Studio script that makes an Arturia KeyLab Essential 61 mk2 usable as a plugin-aware controller: any VST gets sensible knob/fader mappings automatically, and the jog, arrows and LCD keep the player oriented without looking at the screen.
 
 **For.** Owner first; other KeyLab Essential owners on FL Studio 2026 (Windows) via MIT release.

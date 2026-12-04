@@ -1,6 +1,5 @@
 # Architecture
 
-
 ## Context
 A MIDI controller script for FL Studio 2026 (Python embedded in FL, Windows primary). Hardware: Arturia
 KeyLab Essential 61 mk2 (DAW port; optional second MIDI port for pads/Analog Lab). Forked from rjuang's
@@ -45,5 +44,5 @@ project files (`stub_guard.py`, `deploy.ps1` exclusion list).
 5. Configurability: every behaviour has a `config.py` switch or JSON override.
 
 ## Development and delivery
-Use deploy.ps1 to copy the controller script to FL Studio's Hardware folder.`deploy.ps1` (`-Preview` lists changes, `-Destination` overrides the target). Changes arrive as numbered
-claude.chat question flow.
+Use `deploy.ps1` to copy the controller script to FL Studio's Hardware folder. Run with `-Preview` to
+review the copy operation or provide `-Destination` to select another target.

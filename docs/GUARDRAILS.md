@@ -1,6 +1,5 @@
 # Guardrails
 
-
 | ID | Rule | Origin |
 |----|------|--------|
 | I-1 | Never ship a .py named like an FL built-in (ui, plugins, channels, midi, mixer, ...); see stub_guard.py / deploy.ps1 | shadowing breaks FL |

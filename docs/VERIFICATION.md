@@ -1,6 +1,5 @@
 # Verification
 
-
 **VERIFIED (stubbed FL modules, Python 3.13, 2026-10/12)**
 - Menu navigation, mode setting, sticky exit, jog guard/detent.
 - Patch ladder fallback (fl > param > keys), param wrap-around.

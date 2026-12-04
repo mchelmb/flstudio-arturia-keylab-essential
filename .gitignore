@@ -1,4 +1,3 @@
-```
 __pycache__/
 *.pyc
 *.pyo
@@ -48,10 +47,33 @@ htmlcov/
 *.tar.bz2
 *.tar.xz
 *.tar.zst
-```
+
 # Local scan exports and working notes
 scan_*.json
 chat-summary.md
 changes.patch
 *.patch
-!.vscode/tasks.json
+
+# Local AI conversations and generated chat exports
+ai-conversations/
+conversations.json
+*_transcript.md
+*_api_format.json
+*.answers.txt
+
+# Private local AI and ckit development framework
+.claude/
+.ckit/
+CLAUDE.md
+docs/CLAUDE.md
+docs/DEV_ENVIRONMENT.md
+docs/HANDOFF.md
+docs/NEXT-SESSION.md
+docs/WORKFLOW.md
+docs/claude.chat/
+tools/
+.githooks/
+stageing/
+
+# Contains machine-specific deployment and patch paths
+.vscode/tasks.json
