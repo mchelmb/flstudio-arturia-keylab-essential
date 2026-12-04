@@ -14,7 +14,6 @@
         ".venv",
         ".kilo",
         "stageing",
-        "ai-conversations",
         "__pycache__"
     ],
     "typeCheckingMode": "basic"

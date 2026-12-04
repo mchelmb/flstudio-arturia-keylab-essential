@@ -4,7 +4,7 @@
 - Menu navigation, mode setting, sticky exit, jog guard/detent.
 - Patch ladder fallback (fl > param > keys), param wrap-around.
 - LCD shortcode expand/condense and marquee; smoke test of the processor.
-- Patches apply cleanly to a clean checkout (`ckit patch check`).
+- Patches apply cleanly to a clean checkout (`git apply --check`).
 
 **VERIFIED by the owner in FL Studio**
 - MIDI connection survives alt-tab and hibernate (2026-10-11).

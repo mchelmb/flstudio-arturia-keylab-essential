@@ -7,7 +7,7 @@
 
 **Framework ring**
 - Helper tools: `add_entries.py`, `merge_dumps.py`, scan exports; deploy/version scripts.
-- Docs and the ckit patch workflow.
+- Docs and the patch workflow.
 
 **Deferred**
 - MIDI Program Change patch method beyond experimental use; more controllers (KeyLab mkII untested); macOS keystroke path.

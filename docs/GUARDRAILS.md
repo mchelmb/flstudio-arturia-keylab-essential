@@ -11,4 +11,4 @@
 | I-7 | Code is Pylance/pyright clean | owner preference |
 | I-8 | Every new behaviour gets a config.py switch (or JSON key) and a CHANGELOG line in the same patch | scope gate |
 | I-9 | Long-press actions use LONG_PRESS_MS; modal states must not trap the user (menu exit = same long press) | usability |
-| I-10 | Patches are numbered `<level>-NN-slug.patch`, applied in order, never re-sent once applied | ckit workflow |
+| I-10 | Patches are numbered `<level>-NN-slug.patch`, applied in order, never re-sent once applied | patch workflow |
