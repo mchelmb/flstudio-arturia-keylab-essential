@@ -77,3 +77,4 @@ stageing/
 
 # Contains machine-specific deployment and patch paths
 .vscode/tasks.json
+*.ckit-new
