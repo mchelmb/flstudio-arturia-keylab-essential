@@ -30,6 +30,20 @@ reload unless the setting is described as project-persisted.
 - `ENABLE_LONG_PRESS_SUSTAIN_ON_PADS`: sustain pad notes after a long press.
 - `INVERT_LED_LAYOUT`: invert the pad LED layout.
 
+## Long press, menu, jog and LCD
+
+- `LONG_PRESS_MS` (350): hold time for every long-press button (CATEGORY, PRESET, Part/Next, Part/Prev,
+  jog, ...). Lower is snappier; below about 250 risks accidental triggers.
+- `MENU_JOG_DETENT` (1) and `MENU_JOG_GUARD_MS` (120): clicks per menu step; turns ignored right after a press.
+- `JOG_PARAM_TIMEOUT_S` (8) and `JOG_PARAM_STEP` (0.01): jog parameter-editing mode (arrows enter it).
+- `PATCH_NAV_KEYS_PLUGINS`: plugins whose patch list is driven by real Up/Down keys (FLEX).
+- `FLEX_COLUMN_PLUGINS` / `FLEX_COLUMN_KEYS`: plugins whose Left/Right arrows send keys to switch
+  browse column (FLEX 2026.2 double browser); set to `()` to keep the parameter cursor.
+- `PASSTHROUGH_PLUGINS`: plugins the script must not touch (Analog Lab).
+- `STATUS_FLASH_MS`, `STATUS_SHOW_NOTES`: how long hints/notes flash before the status line returns.
+- `STATUS_CODES`, `STATUS_ABBR`, `STATUS_FULL_MS`, `STATUS_SCROLL_MS`: LCD shortcodes (`ChanRack[2]`),
+  their condensed form (`ChR2:`), how long the full form shows, and the name marquee speed.
+
 ## Latency and diagnostics
 
 - `STRICT_LATENCY_WHILE_PLAYING`: apply the recording latency gate during playback as well.
@@ -45,14 +59,17 @@ disable ordinary note, transport, or control handling.
 - `AUTO_MAP_MODE`: starting mode for new projects. Supported values are:
   - `FIXED_SLOTS`: preserve Cutoff, Resonance, LFO, and ADSR hardware identities where possible;
   - `DYNAMIC_RANKED`: fill controls from the ranked candidate list;
-  - `SAVED_ONLY`: use only entries resolved from `vst_maps/vst_default_maps.json`.
-- `AUTO_MAP_SETTLE_TIME`: seconds a channel/plugin must remain stable before scanning.
+  - `SAVED_ONLY`: use only entries resolved from your saved maps (`vst_default_maps.json` and per-project overrides).
+- `AUTO_MAP_SETTLE_TIME` (0.8): seconds a channel/plugin must remain stable before scanning.
+- `AUTO_MAP_SCAN_BUDGET` (0.012): seconds of scanning allowed per idle tick.
+- `AUTO_MAP_ADD_NEW_VSTS`, `AUTO_MAP_HEAL_STALE_ENTRIES`: add entries for new plugins to the JSON and
+  repair entries whose parameter names changed.
 - `AUTO_MAP_EXCLUDED_PLUGINS`: plugin names excluded from heuristic scanning because they have
   curated maps or do not benefit from generic mapping.
 
-The CATEGORY long press cycles the auto-map mode. The selected mode is persisted per project using
-the shared SaveData mechanism; changing the default does not override an already-persisted project
-choice.
+A long CATEGORY press opens the menu (Windows / Map Mode / VST Map); long-pressing Part/Next in
+plugin mode cycles the mode directly. The selected mode is persisted per project using the shared
+SaveData mechanism; changing the default does not override an already-persisted project choice.
 
 ## Safe editing
 

@@ -1,2 +1,4 @@
 # flstudio-arturia-keylab-essential-nav: documentation map
-VISION, SCOPE, GUARDRAILS, ARCHITECTURE, ROADMAP, RISKS, VERIFICATION, WORKFLOW, HANDOFF, NEXT-SESSION, adr/.
+
+Start with the [project README](../README.md). User-facing guides are [installation](INSTALL.md), [configuration](CONFIGURATION.md), [auto-mapping](AUTO_MAPPER.md), and [known issues](KNOWN_ISSUES.md).
+

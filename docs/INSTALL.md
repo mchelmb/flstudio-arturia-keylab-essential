@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- FL Studio 20.7 or newer with MIDI Controller Scripting support;
+- FL Studio 20.7 or newer with MIDI Controller Scripting support (tested on FL Studio 2026);
 - an Arturia KeyLab Essential 61 or compatible KeyLab controller;
 - the controller's DAW MIDI port;
 - Windows for the strongest FLEX/plugin keyboard-navigation behavior.
@@ -27,7 +27,9 @@ in DAW Mode.
    Documents/Image-Line/FL Studio/Settings/Hardware/flstudio-arturia-keylab-essential-nav
    ```
 
-   A different destination can be supplied with `-Destination`.
+   A different destination can be supplied with `-Destination`; `-Preview` lists what would be
+   copied (new / changed / same) without copying. Back up the Hardware folder first if you keep
+   your own `vst_default_maps.json` there: deploy replaces it with the repository copy.
 3. In FL Studio, open `Options -> MIDI Settings`.
 4. Select the Arturia DAW input port.
 5. Choose `Arturia Keylab mkII DAW (MIDIIN2/MIDIOUT2) NAV` as the controller type.

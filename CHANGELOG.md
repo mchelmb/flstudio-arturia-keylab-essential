@@ -9,6 +9,8 @@ upstream change.
 - FLEX double-browser: Left/Right arrows switch browse column (`FLEX_COLUMN_PLUGINS`, `FLEX_COLUMN_KEYS`).
 - One configurable long-press time (`LONG_PRESS_MS`, default 350 ms) for all long-press buttons.
 - Menu jog moves one step per click (`MENU_JOG_DETENT` 1, `MENU_JOG_GUARD_MS` 120).
+- VS Code tasks + `tools/patch_workflow.py`; `deploy.ps1 -Preview`.
+- Docs aligned with README and code (ARCHITECTURE, GUARDRAILS, AUTO_MAPPER, CONFIGURATION, KNOWN_ISSUES, INSTALL, DEV_ENVIRONMENT, map).
 
 ## V1.1.1 - 2026-12-03
 

@@ -24,6 +24,17 @@ script fully disabled (FL Studio -> MIDI Settings -> disable/uncheck the control
 mouse interaction. If it still happens with the script off, it's a native FL Studio behavior, not
 this project. If it stops, that's a concrete before/after to build a fix from.
 
+### Script freeze after alt-tab / idle (not reproduced recently)
+An earlier report: switching away from FL Studio and back to a plugin (Vaporizer2) froze the script.
+The watchdog and `[Perf]`/`[WindowNav]` console lines were added; MIDI has since survived alt-tab and
+hibernate. If it recurs, note whether FL itself froze, whether a plugin popup was open, and send the
+console lines.
+
+### Recently added behaviour, not yet verified in real FL
+Sticky CATEGORY menu and LED, Part/Next-long map-mode cycle, FLEX Left/Right column switching, the
+patch ladder on varied plugins (especially the experimental `pc` method), the Browser item name on the LCD.
+Tested against stubbed FL modules only; see `docs/VERIFICATION.md`.
+
 ## Known limitations (working as intended, not bugs)
 
 ### Original KeyLab Essential 61: Encoder 9 is unavailable in DAW Mode
@@ -52,9 +63,10 @@ cleared after the trigger. Separate backward/forward Live Part controls remain a
 ### FLEX's Tags/category filter panel is not automatable
 FLEX's internal tag-filter dropdown (opened by clicking "Tags" near its search box) appears to be
 mouse-only — no keyboard shortcut for it has been found in official documentation, community
-guides, or by testing. The CATEGORY button currently sends the same input as the Right nav arrow
-(advance through FLEX's pack list) rather than opening the tags panel. If you discover a working
-keyboard shortcut for it, please open an issue.
+guides, or by testing. The CATEGORY short press keeps its plugin-browser behaviour rather than
+opening the tags panel (a long press opens the menu). In FLEX the Left/Right arrows now switch between
+its two browse columns (`FLEX_COLUMN_PLUGINS`). If you discover a working keyboard shortcut for the
+tags panel, please open an issue.
 
 ### The auto-mapper's activity-gating heuristics only work on conventionally-named plugins
 There is no structural/dependency metadata available from FL's scripting API — no way to know
@@ -100,8 +112,8 @@ confirmed against the original symptom by a second independent test:
 <a id="persistence"></a>
 ## Persistence & side effects
 
-This project stores a small amount of state (currently: which auto-mapper mode you last selected)
-**inside your FL Studio project file**, encoded into the name of the last mixer track. This reuses
+This project stores a small amount of state (the auto-mapper mode you last selected and any saved
+per-plugin map overrides) **inside your FL Studio project file**, encoded into the name of the last mixer track. This reuses
 a mechanism the original project already used for drum-pad pattern data. If you stop using this
 script and want to remove the stored data, delete the encoded text (it starts with
 `DO NOT EDIT:SAVEDATA|`) from that track's name.

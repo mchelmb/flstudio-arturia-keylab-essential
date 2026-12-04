@@ -16,6 +16,8 @@
 - Browser highlighted-item name on the LCD (`ui.getFocusedNodeCaption`).
 - Patch ladder on varied plugins; the `pc` method.
 - Nav-mode timeout fix.
+- FLEX Left/Right column switching; `LONG_PRESS_MS` 350 feel; menu jog one step per click.
+- `tools/patch_workflow.py` and the VS Code tasks inside VS Code (script itself tested on a scratch repo).
 - Pyright cleanliness of all edited files.
 
 **Definition of done**

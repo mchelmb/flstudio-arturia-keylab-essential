@@ -56,14 +56,17 @@ See the [LICENSE](LICENSE) (MIT) for the full legal terms.
 
 This fork adds, on top of everything in rjuang's original:
 
-- **Contextual window navigation** — a long-press of the navigation encoder opens a window
-  selector (Browser, Plugin, Mixer, Channel Rack, Playlist, Piano Roll); once selected, the
-  encoder and nav arrows behave differently depending on which window is targeted, instead of one
-  fixed behavior for all of them.
+- **Contextual window navigation** — a long-press of CATEGORY (or of the navigation encoder) opens a
+  sticky menu (no timeout, CATEGORY LED lit; long-press again to leave): *Windows* (Browser, Plugin,
+  Mixer, Channel Rack, Playlist, Piano Roll), *Map Mode* and *VST Map* (Learn / Save / Clear). Once a
+  window is selected, the encoder and nav arrows behave differently depending on which window is
+  targeted, instead of one fixed behavior for all of them.
 - **FLEX-aware browsing** — encoder scroll and Enter drive FLEX's own preset list correctly
-  (works best with FLEX's "flatten all packs" display mode).
-- **A dedicated master/VST-volume control scheme** — encoder 9 always controls the current
-  channel's own volume (distinct from any plugin's internal parameters); fader 9 always controls
+  (works best with FLEX's "flatten all packs" display mode); in FLEX 2026.2+ the Left/Right arrows
+  switch between its two browse columns.
+- **A dedicated master/VST-volume control scheme** — on the original Essential, encoder 9 is
+  unavailable in DAW mode (firmware limit, see [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)), so a long
+  PRESET press maps encoder 8 to the plugin's own volume instead; fader 9 always controls
   the mixer master, in every mode, never forwarded to a plugin as a generic CC.
 - **A heuristic auto-mapper** for plugins with no hand-curated entry in `arturia_native_plugins.py`
   — scans a newly-selected plugin's exposed parameters, filters out inactive/structural ones,
@@ -77,9 +80,17 @@ This fork adds, on top of everything in rjuang's original:
   can address plugins that reuse a name: `"Wave#2"` is the 2nd parameter called Wave, a bare
   repeated name takes the next unused one, and `39` / `"@39"` is a raw parameter index. Runs on a debounced settle timer so it doesn't remap mid-scroll while
   browsing presets, and scans in small chunks across multiple idle ticks so a large plugin can't
-  block controller responsiveness. Two fallback modes (fixed hardware-label slots, or fully
-  dynamic ranking), toggleable live with a long CATEGORY press, persisted per-project. See
+  block controller responsiveness. Three modes (fixed hardware-label slots, fully
+  dynamic ranking, or saved maps only), changed from the menu or by long-pressing Part/Next,
+  persisted per-project; maps you learn on the hardware can be saved into the project. See
   [docs/AUTO_MAPPER.md](docs/AUTO_MAPPER.md).
+- **A persistent LCD status line** — line 1 shows where you are in FL (`ChanRack[2]`, then `ChR2:`
+  with a scrolling name), line 2 keeps the last real activity; hints and unmapped presses flash and then
+  the coherent state returns.
+- **A plugin-aware jog** — in a plugin window the jog steps patches through a ladder of methods
+  (FL preset calls, a Program/Preset parameter, Up/Down keys, MIDI Program Change); the arrows move a
+  cursor over the mapped knobs/faders and the jog edits the value. Analog Lab is left untouched
+  (passthrough).
 - **A GUI-coherence watchdog** — FL Studio's scripting engine has no true threading and no direct
   way to detect a GUI stall; this fork infers one from irregular idle-tick spacing and resynchronizes
   script state (cancelling stale timers, dropping stuck navigation modes) when it happens, rather
@@ -139,8 +150,8 @@ navigation) don't have their own tutorial video/PDF yet — see
 
 ## Configuration
 
-Most day-to-day settings live in `config.py` — auto-mapper mode and settle time, the plugin
-exclusion list, debug logging. See [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for what each
+Most day-to-day settings live in `config.py` — auto-mapper mode and settle time, long-press time,
+menu/jog behaviour, LCD shortcodes, the plugin exclusion list, debug logging. See [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for what each
 setting does and which are safe to change without understanding the code.
 
 ---
