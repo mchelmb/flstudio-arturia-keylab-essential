@@ -732,28 +732,55 @@ class ArturiaMidiProcessor:
                 self._exit_window_modes('Timed out')
 
     def _legacy_plugin_keys(self, delta):
-        """FLEX-style plugin browsers: drive the plugin's own list with real Up/Down keystrokes,
-        falling back to FL's generic next/previous call."""
+        """FLEX-style plugin browsers: Up/Down keystrokes move inside the active column;
+        falls back to FL's generic next/previous call."""
         key = 'down' if delta > 0 else 'up'
         fallback = ui.next if delta > 0 else ui.previous
         for _ in range(abs(delta)):
-            if not Actions.fl_windows_shortcut(key):
+            if not self._send_key_spec(key):
                 fallback()
         return True
 
-    def _flex_column(self, direction):
-        """FLEX (2026.2+) has two browse columns. Left/Right arrows send real Left/Right keystrokes so the
-        jog (Up/Down keys) moves in the chosen column. Only for plugins in config.FLEX_COLUMN_PLUGINS."""
+    def _flex_active(self):
         try:
-            name = ui.getFocusedPluginName() or ''
+            return (ui.getFocusedPluginName() or '') in getattr(config, 'FLEX_COLUMN_PLUGINS', ())
         except Exception:
             return False
-        if name not in getattr(config, 'FLEX_COLUMN_PLUGINS', ()):
+
+    def _send_key_spec(self, spec):
+        """'left', 'shift+tab', 'ctrl+left' ... -> real keystroke to the focused window."""
+        parts = str(spec).lower().split('+')
+        mods = parts[:-1]
+        return bool(Actions.fl_windows_shortcut(parts[-1], shift=int('shift' in mods),
+                                                ctrl=int('ctrl' in mods), alt=int('alt' in mods)))
+
+    def _flex_column(self, direction):
+        """FLEX 2026.2 double browser: Left = bank column, Right = preset column."""
+        if not self._flex_active():
             return False
-        keys = getattr(config, 'FLEX_COLUMN_KEYS', ('left', 'right'))
-        if not Actions.fl_windows_shortcut(keys[0] if direction < 0 else keys[1]):
+        keys = tuple(getattr(config, 'FLEX_COLUMN_KEYS', ('left', 'right')))
+        spec = keys[0] if direction < 0 else keys[1]
+        sent = self._send_key_spec(spec)
+        how = 'keystroke'
+        if not sent:
+            fn = getattr(ui, 'left' if direction < 0 else 'right', None)
+            if fn is not None:
+                try:
+                    fn()
+                    sent = True
+                    how = 'ui.' + ('left' if direction < 0 else 'right')
+                except Exception:
+                    sent = False
+        try:
+            import macro_actions as _ma
+            diag = 'pykeys=%s sendinput=%s' % (getattr(_ma, 'PYKEYS_ENABLED', '?'),
+                                               getattr(_ma, 'CTYPES_SENDINPUT_AVAILABLE', '?'))
+        except Exception:
+            diag = 'macro_actions n/a'
+        debug.status('FLEX', 'column %s via %s sent=%s (%s)' % (spec, how, sent, diag))
+        if not sent:
             return False
-        self._display_hint(name[:16], 'Browse: ' + ('Left col' if direction < 0 else 'Right col'))
+        self._display_hint('FLEX', 'Bank column' if direction < 0 else 'Preset column')
         return True
 
     def _navigate_window(self, window, delta, implicit=False):
@@ -1328,6 +1355,13 @@ class ArturiaMidiProcessor:
                 and self._get_focused_window() == midi.widPlugin):
             # Jog press while editing a parameter = back to patch stepping
             self._jog.exit_param_mode()
+            self._button_hold_action_committed = True
+            return
+        if (not self._window_select_mode and not self._window_nav_mode
+                and self._get_focused_window() == midi.widPlugin and self._flex_active()):
+            # FLEX: the jog press is Enter (loads the highlighted preset)
+            if not self._send_key_spec('return'):
+                Actions.enter(None)
             self._button_hold_action_committed = True
             return
         if self._window_select_mode:
