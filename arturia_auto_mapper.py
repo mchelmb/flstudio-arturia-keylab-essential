@@ -464,7 +464,7 @@ def is_passthrough(plugin_name):
     return any(tok in lowered for tok in getattr(config, 'PASSTHROUGH_PLUGINS', ()))
 
 
-_MAP_CACHE = [None, None]   # [mtime, parsed map]; reparsed only when the file changes
+_MAP_CACHE: list = [None, None]   # [mtime, parsed map]; reparsed only when the file changes
 
 
 def _load_user_vst_map():
@@ -626,8 +626,8 @@ def _resolve_json_slots(plugin_name, params, page_index=0):
     multi-page one ({"pages": [{"name": ..., "knob": [...], "slider": [...]}, ...]}) - page_index
     selects which page of the latter to use, clamped to a valid range."""
     entry = _find_entry(_load_user_vst_map(), plugin_name)
-    knob_prefill = [None] * 8
-    slider_prefill = [None] * 8
+    knob_prefill: list = [None] * 8
+    slider_prefill: list = [None] * 8
     claimed = set()
     if not entry:
         return knob_prefill, slider_prefill, claimed
@@ -702,7 +702,7 @@ class AutoMapper:
         self._overrides = {}        # (plugin key, page) -> {'knob': [8], 'slider': [8]} working copy
         self._dirty = set()         # override keys edited but not yet saved to the project
         self._current = {}          # channel_number -> (plugin_name, page_index) of last commit
-        self._learn = None          # in-progress "learn a parameter" state, or None
+        self._learn: 'dict | None' = None          # in-progress "learn a parameter" state, or None
         self._auto_added = set()    # plugins already offered to the global JSON this session
         self._healed = set()        # (plugin, page) stale-entry repairs already attempted
 
@@ -1147,7 +1147,7 @@ class AutoMapper:
         cur = self._current.get(channel)
         key = (_norm(cur[0]), cur[1]) if cur else None
         ov = self._overrides.get(key) if key else None
-        if not ov:
+        if not ov or cur is None or key is None:
             return 0
         flat = [-1 if v is None else v for v in ov['knob'] + ov['slider']]
         try:
@@ -1209,6 +1209,8 @@ class AutoMapper:
 
     def _advance_learn(self, now_ms):
         st = self._learn
+        if st is None:
+            return
         if st['t0'] is None:
             st['t0'] = now_ms
         if now_ms - st['t0'] > self.LEARN_TIMEOUT_MS:

@@ -32,6 +32,7 @@ from arturia_jog import PluginJog
 SCRIPT_VERSION = general.getVersion()
 
 # Long-press the main navigation encoder to enter window selection.
+_WID_PLUGIN = getattr(midi, 'widPlugin', -1)   # not in the editor stubs; real in FL
 WINDOW_SELECT_LONG_PRESS_MS = int(getattr(config, 'LONG_PRESS_MS', 350))
 
 # --------------------[ GUI-coherence watchdog settings ]------------------------------------------
@@ -177,7 +178,7 @@ class ArturiaMidiProcessor:
         # focus the actual FL window rather than emulating mouse/keyboard shortcuts.
         self._window_targets = (
             ('Browser', midi.widBrowser),
-            ('Plugin', midi.widPlugin),
+            ('Plugin', _WID_PLUGIN),
             ('Mixer', midi.widMixer),
             ('Channel Rack', midi.widChannelRack),
             ('Playlist', midi.widPlaylist),
@@ -377,19 +378,19 @@ class ArturiaMidiProcessor:
 
     def OnUpdateColorRed(self, delta):
         r, g, b = utils.ColorToRGB(channels.getChannelColor(channels.selectedChannel()))
-        r = self.clip(0, 255, r + delta)
+        r = int(self.clip(0, 255, r + delta))
         channels.setChannelColor(channels.selectedChannel(), utils.RGBToColor(r, g, b))
         self._controller.encoders().Refresh()
 
     def OnUpdateColorGreen(self, delta):
         r, g, b = utils.ColorToRGB(channels.getChannelColor(channels.selectedChannel()))
-        g = self.clip(0, 255, g + delta)
+        g = int(self.clip(0, 255, g + delta))
         channels.setChannelColor(channels.selectedChannel(), utils.RGBToColor(r, g, b))
         self._controller.encoders().Refresh()
 
     def OnUpdateColorBlue(self, delta):
         r, g, b = utils.ColorToRGB(channels.getChannelColor(channels.selectedChannel()))
-        b = self.clip(0, 255, b + delta)
+        b = int(self.clip(0, 255, b + delta))
         channels.setChannelColor(channels.selectedChannel(), utils.RGBToColor(r, g, b))
         self._controller.encoders().Refresh()
 
@@ -542,7 +543,7 @@ class ArturiaMidiProcessor:
     def _show_window_target(self):
         items = self._menu_items()
         self._window_select_index = min(self._window_select_index, len(items) - 1)
-        title = 'MENU' if self._menu_level is None else 'MENU>' + self._menu_level
+        title = 'MENU' if self._menu_level is None else 'MENU>' + str(self._menu_level)
         pd = self._controller.paged_display()
         pd.SetPageLines('menu', line1=title, line2=items[self._window_select_index][0], update=False)
         pd.SetActivePage('menu')    # sticky: stays until the menu is left (no expiry, no status bleed-through)
@@ -576,7 +577,7 @@ class ArturiaMidiProcessor:
         name, kind, window = self._menu_items()[self._window_select_index]
         self._menu_stamp()
         if kind in ('sub', 'back'):
-            self._menu_level = window
+            self._menu_level = str(window)
             self._window_select_index = 0
             self._show_window_target()
             self._button_hold_action_committed = True
@@ -588,18 +589,21 @@ class ArturiaMidiProcessor:
             return
         if kind == 'action':
             try:
-                window()
+                if callable(window):
+                    window()
             except Exception:
                 debug.status('Menu', 'ERROR: ' + traceback.format_exc().strip().splitlines()[-1])
             self._menu_level = None
             self._window_select_index = 0
             self._button_hold_action_committed = True
             return
+        if not isinstance(window, int):
+            return
         try:
             self._leave_menu()
             ui.showWindow(window)
             ui.setFocused(window)
-            if window == midi.widPlugin:
+            if window == _WID_PLUGIN:
                 channels.focusEditor(channels.selectedChannel())
             self._window_nav_target = window
             self._window_nav_mode = True
@@ -636,7 +640,7 @@ class ArturiaMidiProcessor:
         self._focused_window = found
         if previous != found:
             self._status.invalidate()
-            if found != midi.widPlugin:
+            if found != _WID_PLUGIN:
                 self._jog.reset()
         if previous is not None and previous != found:
             # Modifier/macro state is meaningful only within the window where it was pressed.
@@ -787,7 +791,7 @@ class ArturiaMidiProcessor:
         if window == midi.widBrowser:
             direction = midi.FPT_Down if delta > 0 else midi.FPT_Up
             for _ in range(abs(delta)):
-                ui.navigateBrowser(direction, 0)
+                ui.navigateBrowser(direction, False)
             try:
                 caption = ui.getFocusedNodeCaption()
             except Exception:
@@ -798,7 +802,7 @@ class ArturiaMidiProcessor:
             direction = ui.down if delta > 0 else ui.up
             for _ in range(abs(delta)):
                 direction()
-        elif window == midi.widPlugin:
+        elif window == _WID_PLUGIN:
             # FLEX-style plugin browsers (and similar) have their own internal preset list that
             # isn't exposed through a dedicated FL scripting call - the only way to drive it is to
             # emulate the real Up/Down keystrokes the plugin's own GUI listens for. Falls back to
@@ -873,7 +877,7 @@ class ArturiaMidiProcessor:
         elif window in (midi.widMixer, midi.widChannelRack, midi.widPlaylist, midi.widPianoRoll):
             transport.globalTransport(midi.FPT_Jog, -1)
             self._display_hint('Navigate', 'Left')
-        elif window == midi.widPlugin and (self._flex_column(-1) or self._jog.arrow(-1)):
+        elif window == _WID_PLUGIN and (self._flex_column(-1) or self._jog.arrow(-1)):
             pass
         else:
             debug.log('NavLeft', 'Unhandled window type')
@@ -893,7 +897,7 @@ class ArturiaMidiProcessor:
         elif window in (midi.widMixer, midi.widChannelRack, midi.widPlaylist, midi.widPianoRoll):
             transport.globalTransport(midi.FPT_Jog, 1)
             self._display_hint('Navigate', 'Right')
-        elif window == midi.widPlugin and (self._flex_column(1) or self._jog.arrow(1)):
+        elif window == _WID_PLUGIN and (self._flex_column(1) or self._jog.arrow(1)):
             pass
         else:
             debug.log('NavRight', 'Unhandled window type')
@@ -1227,7 +1231,7 @@ class ArturiaMidiProcessor:
             if not self._window_nav_mode and not self._window_select_mode:
                 if self._focused_window_nav_left():
                     return
-            elif self._window_nav_mode and self._window_nav_target == midi.widPlugin:
+            elif self._window_nav_mode and self._window_nav_target == _WID_PLUGIN:
                 # In window nav mode for plugin: send left arrow (exit pack mode)
                 if not Actions.fl_windows_shortcut('left'):
                     ui.previous()
@@ -1254,7 +1258,7 @@ class ArturiaMidiProcessor:
             if not self._window_nav_mode and not self._window_select_mode:
                 if self._focused_window_nav_right():
                     return
-            elif self._window_nav_mode and self._window_nav_target == midi.widPlugin:
+            elif self._window_nav_mode and self._window_nav_target == _WID_PLUGIN:
                 # In window nav mode for plugin: send right arrow (pack select/next)
                 if not Actions.fl_windows_shortcut('right'):
                     ui.next()
@@ -1291,7 +1295,7 @@ class ArturiaMidiProcessor:
         via an emulated Right keystroke - see PLUGIN_CATEGORY_KEY.
         """
         window = self._window_nav_target if self._window_nav_mode else self._get_focused_window()
-        if window == midi.widPlugin:
+        if window == _WID_PLUGIN:
             if not Actions.fl_windows_shortcut(PLUGIN_CATEGORY_KEY):
                 # Fallback: FL's generic next-preset (same as Right arrow in FLEX)
                 ui.next()
@@ -1319,7 +1323,7 @@ class ArturiaMidiProcessor:
 
     def OnPresetShortPress(self, event):
         window = self._window_nav_target if self._window_nav_mode else self._get_focused_window()
-        if window == midi.widPlugin:
+        if window == _WID_PLUGIN:
             ui.next()
             self._display_hint('Plugin Browser', 'Next Preset')
 
@@ -1352,13 +1356,13 @@ class ArturiaMidiProcessor:
         if self._window_nav_mode:
             self._window_mode_entered_ms = time.monotonic() * 1000
         if (self._jog.in_param_mode() and not self._window_select_mode and not self._window_nav_mode
-                and self._get_focused_window() == midi.widPlugin):
+                and self._get_focused_window() == _WID_PLUGIN):
             # Jog press while editing a parameter = back to patch stepping
             self._jog.exit_param_mode()
             self._button_hold_action_committed = True
             return
         if (not self._window_select_mode and not self._window_nav_mode
-                and self._get_focused_window() == midi.widPlugin and self._flex_active()):
+                and self._get_focused_window() == _WID_PLUGIN and self._flex_active()):
             # FLEX: the jog press is Enter (loads the highlighted preset)
             if not self._send_key_spec('return'):
                 Actions.enter(None)
@@ -1444,7 +1448,7 @@ class ArturiaMidiProcessor:
             # discrete button press, so the cost is negligible, and a stale cache here was the
             # actual cause of paging working once then silently going inert (the cache can miss
             # a floating/undocked third-party plugin editor between its throttled refreshes).
-            if not ui.getFocused(midi.widPlugin):
+            if not ui.getFocused(_WID_PLUGIN):
                 debug.log('OnBankNext', 'Ignored: plugin bank is not active')
                 return
         self._controller.encoders().NextControlsPage()
@@ -1462,7 +1466,7 @@ class ArturiaMidiProcessor:
     def OnBankPrevShortPress(self, event):
         debug.log('OnBankPrev (short)', 'Dispatched', event=event)
         if self._controller.encoders().IsPluginMode():
-            if not ui.getFocused(midi.widPlugin):
+            if not ui.getFocused(_WID_PLUGIN):
                 debug.log('OnBankPrev', 'Ignored: plugin bank is not active')
                 return
         self._controller.encoders().PrevControlsPage()
@@ -1475,14 +1479,14 @@ class ArturiaMidiProcessor:
         debug.log('OnLivePart1', 'Cycle parameter bank forward', event=event)
         if not self._is_pressed(event):
             return
-        if ui.getFocused(midi.widPlugin) and self._controller.encoders().IsPluginMode():
+        if ui.getFocused(_WID_PLUGIN) and self._controller.encoders().IsPluginMode():
             self._controller.encoders().NextControlsPage()
 
     def OnLivePart2(self, event):
         debug.log('OnLivePart2', 'Cycle parameter bank backward', event=event)
         if not self._is_pressed(event):
             return
-        if ui.getFocused(midi.widPlugin) and self._controller.encoders().IsPluginMode():
+        if ui.getFocused(_WID_PLUGIN) and self._controller.encoders().IsPluginMode():
             self._controller.encoders().PrevControlsPage()
 
     def OnBankSelect(self, event):

@@ -175,7 +175,7 @@ def make_context_fn(get_window, playlist_track_fn=None):
         ch = channels.selectedChannel()
         if w == midi.widBrowser:
             return code_for('browser', 'Browser'), ''
-        if w == midi.widPlugin:
+        if w == getattr(midi, 'widPlugin', -1):
             name = ''
             try:
                 name = ui.getFocusedPluginName() or ''
