@@ -114,12 +114,44 @@ modal state.
   overwrite unrelated keys.
 - `vst_default_maps.json` is user-facing data. Deployments must preserve or preview changes to
   existing maps; never silently overwrite user mappings.
-- Unless the user says otherwise, deliver every codebase change through the ckit numbered-patch
-  workflow, not as a direct edit/commit. Get a name with `python ckit.py patch next <slug>` and
-  create/check the patch with `python ckit.py patch make <name>`. Submit the resulting `.patch`
-  file to the local patch directory configured by `CKIT_PATCHES` in `.vscode/tasks.json`. The user
-  can check and apply it with the VS Code task **1. Apply patch (check, then apply)** and inspect
-  pending/applied patches with **1b. Patch status**. Do not commit or push unless asked.
+- Always deliver codebase changes through the ckit numbered-patch workflow. Never edit-and-commit
+  directly, even if the user says "just fix it"; offer a patch instead. Get a name with
+  `python ckit.py patch next <slug>` and create/check the patch with
+  `python ckit.py patch make <name>`. Store the resulting `.patch` file in this project's root
+  `Patch/` directory, separate from other projects' patches. Configure `CKIT_PATCHES` in
+  `.vscode/tasks.json` to point to `${workspaceFolder}\\Patch`. The user can check and apply it with
+  the VS Code task **1. Apply patch (check, then apply)** and inspect pending/applied patches with
+  **1b. Patch status**.
+- Never run `git commit`, `git push`, `git reset`, `git rebase`, `git clean`,
+  `git checkout -- .`, or any command with `--force`, `--force-with-lease` or `--amend`, unless
+  the user typed that exact command in this conversation.
 - Do not commit or copy private development directories or generated local state. Relevant public
   details come from `README.md`, `CONTRIBUTING.md`, `docs/ARCHITECTURE.md`,
   `docs/GUARDRAILS.md`, `docs/SCOPE.md`, `docs/AUTO_MAPPER.md`, and `docs/CONFIGURATION.md`.
+
+## Hard stops (never do these, even if they seem helpful)
+
+- Never rewrite or force-push history, delete branches/tags/refs, create backup bundles, or
+  create checkpoint/backup refs (`refs/agents/*`). If history looks wrong, stop and report it.
+- Never create files outside the task's scope: no `*.ckit-new`, `*.orig`, `*.rej`, `*.bak`,
+  `.pyc`, stray patches in the repo root, or conversation/history dumps (`ai-conversations/`).
+  Patches go only in `Patch/`.
+- Never stage with `git add -A` or `git add .`. Stage named files only, and check
+  `git status` first.
+- Before any patch or script edit, confirm the repo: run `git remote -v` and
+  `git branch --show-current`. This repo is `flstudio-arturia-keylab-essential` (branch
+  `main-nav-automapper`). If it does not match, stop. Do not run patches in another repo.
+- Never mark a patch applied (`patch_workflow.py mark`) unless `git apply --check -R` confirms
+  it. Never apply a patch that fails `git apply --check`; report the error instead.
+- Never write local-only material into tracked files: no references to AI assistants, drafts,
+  status lines, private paths, or local folder names. Run `python ckit.py publish-check` before
+  suggesting any push.
+- Never change `.gitignore` private-path blocks, `deploy.ps1` guards, or `stub_guard.py` without
+  an explicit request.
+- Never deploy (`deploy.ps1` without `-Preview`) unless asked. Preview first and show the output.
+- If a command fails, stop and report the exact error. Do not try a different approach that
+  changes more state (reset, clean, force, re-clone).
+- Preserve line endings (CRLF files stay CRLF) and do not reformat untouched lines.
+- Do not fix unrelated issues in the same patch. One request, one patch.
+- Do not claim FL Studio behaviour is verified. Say "compiles / applies" only; real behaviour
+  needs a console log from the user.
