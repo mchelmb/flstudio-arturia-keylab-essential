@@ -114,9 +114,12 @@ modal state.
   overwrite unrelated keys.
 - `vst_default_maps.json` is user-facing data. Deployments must preserve or preview changes to
   existing maps; never silently overwrite user mappings.
-- Repository delivery uses numbered patches rather than normal ad-hoc commits. The patch name comes
-  from `python ckit.py patch next <slug>`, and patches are checked and applied with
-  `tools/patch_workflow.py`/the VS Code tasks.
+- Unless the user says otherwise, deliver every codebase change through the ckit numbered-patch
+  workflow, not as a direct edit/commit. Get a name with `python ckit.py patch next <slug>` and
+  create/check the patch with `python ckit.py patch make <name>`. Submit the resulting `.patch`
+  file to the local patch directory configured by `CKIT_PATCHES` in `.vscode/tasks.json`. The user
+  can check and apply it with the VS Code task **1. Apply patch (check, then apply)** and inspect
+  pending/applied patches with **1b. Patch status**. Do not commit or push unless asked.
 - Do not commit or copy private development directories or generated local state. Relevant public
   details come from `README.md`, `CONTRIBUTING.md`, `docs/ARCHITECTURE.md`,
   `docs/GUARDRAILS.md`, `docs/SCOPE.md`, `docs/AUTO_MAPPER.md`, and `docs/CONFIGURATION.md`.
