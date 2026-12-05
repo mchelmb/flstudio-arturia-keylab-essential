@@ -119,7 +119,7 @@ modal state.
   `python ckit.py patch next <slug>` and create/check the patch with
   `python ckit.py patch make <name>`. Store the resulting `.patch` file in this project's root
   `Patch/` directory, separate from other projects' patches. Configure `CKIT_PATCHES` in
-  `.vscode/tasks.json` to point to `${workspaceFolder}\\Patch`. The user can check and apply it with
+  `.vscode/tasks.json` to point to `${workspaceFolder}\Patch`. The user can check and apply it with
   the VS Code task **1. Apply patch (check, then apply)** and inspect pending/applied patches with
   **1b. Patch status**.
 - Never run `git commit`, `git push`, `git reset`, `git rebase`, `git clean`,
@@ -144,8 +144,8 @@ modal state.
 - Never mark a patch applied (`patch_workflow.py mark`) unless `git apply --check -R` confirms
   it. Never apply a patch that fails `git apply --check`; report the error instead.
 - Never write local-only material into tracked files: no references to AI assistants, drafts,
-  status lines, private paths, or local folder names. Run `python ckit.py publish-check` before
-  suggesting any push.
+  status lines, private paths, or local folder names. Run `ckit.py publish-check` (path in the
+  `CKIT` variable of `.vscode/tasks.json`) before suggesting any push.
 - Never change `.gitignore` private-path blocks, `deploy.ps1` guards, or `stub_guard.py` without
   an explicit request.
 - Never deploy (`deploy.ps1` without `-Preview`) unless asked. Preview first and show the output.
@@ -155,3 +155,4 @@ modal state.
 - Do not fix unrelated issues in the same patch. One request, one patch.
 - Do not claim FL Studio behaviour is verified. Say "compiles / applies" only; real behaviour
   needs a console log from the user.
+  
