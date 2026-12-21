@@ -22,12 +22,15 @@ if SCRIPT_VERSION >= 8:
     import plugins
 
 PYKEYS_ENABLED = False
+PYKEYS_ERROR = ''
+CTYPES_ERROR = ''
 try:
     import pykeys
     PYKEYS_ENABLED = True
     debug.log('Macro', 'pykeys library enabled')
 except Exception as e:
     PYKEYS_ENABLED = False
+    PYKEYS_ERROR = repr(e)
     debug.log('Macro', 'pykeys unavailable: %s' % e)
 
 # ctypes-based SendInput fallback for sub-interpreter compatibility (no pykeys needed)
@@ -56,8 +59,9 @@ try:
     class INPUT(ctypes.Structure):
         _fields_ = [('type', wintypes.DWORD), ('ki', KEYBDINPUT)]
     CTYPES_SENDINPUT_AVAILABLE = True
-except Exception:
+except Exception as _ctypes_err:
     CTYPES_SENDINPUT_AVAILABLE = False
+    CTYPES_ERROR = repr(_ctypes_err)
 
 # These represent the bit in which the button must be held.
 # For a macro that requires two modifiers to be held, simply add the constants.

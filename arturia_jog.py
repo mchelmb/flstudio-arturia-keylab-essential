@@ -383,6 +383,8 @@ class PluginJog:
             return
         self._probe = None
         ch, name = p['key']
+        if name in getattr(config, 'PATCH_NAV_KEYS_PLUGINS', ()) and self._nav.get(name) == 'keys':
+            return      # pinned: FLEX columns do not always show a visible change, never demote
         fp_before, name_before = p['before']
         changed = sum(1 for a, b in zip(fp_before, self._fingerprint(ch)) if a != b)
         renamed = bool(name_before) and self._preset_name(ch) != name_before

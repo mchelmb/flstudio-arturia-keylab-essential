@@ -105,6 +105,7 @@ class ArturiaMidiProcessor:
         # to detect a stuck modal (e.g. a release event lost during a GUI stall) and auto-recover.
         self._window_mode_entered_ms = 0
         self._menu_sticky = False
+        self._flex_probe_idx = -1
         self._menu_level = None
         self._menu_stamp_ms = 0
         self._menu_accum = 0
@@ -758,32 +759,68 @@ class ArturiaMidiProcessor:
         return bool(Actions.fl_windows_shortcut(parts[-1], shift=int('shift' in mods),
                                                 ctrl=int('ctrl' in mods), alt=int('alt' in mods)))
 
-    def _flex_column(self, direction):
-        """FLEX 2026.2 double browser: Left = bank column, Right = preset column."""
-        if not self._flex_active():
-            return False
-        keys = tuple(getattr(config, 'FLEX_COLUMN_KEYS', ('left', 'right')))
-        spec = keys[0] if direction < 0 else keys[1]
-        sent = self._send_key_spec(spec)
-        how = 'keystroke'
-        if not sent:
-            fn = getattr(ui, 'left' if direction < 0 else 'right', None)
-            if fn is not None:
-                try:
-                    fn()
-                    sent = True
-                    how = 'ui.' + ('left' if direction < 0 else 'right')
-                except Exception:
-                    sent = False
+    def _wsh_send(self, keys):
+        """SendKeys via wscript (os.system 'start /B' returns at once). Returns (rc, error_text)."""
         try:
-            import macro_actions as _ma
-            diag = 'pykeys=%s sendinput=%s' % (getattr(_ma, 'PYKEYS_ENABLED', '?'),
-                                               getattr(_ma, 'CTYPES_SENDINPUT_AVAILABLE', '?'))
-        except Exception:
-            diag = 'macro_actions n/a'
-        debug.status('FLEX', 'column %s via %s sent=%s (%s)' % (spec, how, sent, diag))
-        if not sent:
+            import os
+            if str(getattr(config, 'FLEX_WSH_ENGINE', 'file')) == 'file':
+                path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'flex_keys.cmd')
+                with open(path, 'w') as f:
+                    f.write('%d,%s' % (int(time.time() * 1000), keys))
+                return 0, ''
+            if str(getattr(config, 'FLEX_WSH_ENGINE', 'powershell')) == 'powershell':
+                args = '-NoProfile -WindowStyle Hidden -Command "(New-Object -ComObject WScript.Shell).SendKeys(\'%s\')"' % keys
+                os.startfile('powershell.exe', 'open', args, None, 0)
+                return 0, ''
+            vbs = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'flex_sendkeys.vbs')
+            if not os.path.exists(vbs):
+                with open(vbs, 'w') as f:
+                    f.write('CreateObject("WScript.Shell").SendKeys WScript.Arguments(0)\r\n')
+            os.startfile(vbs, 'open', '"%s"' % keys, None, 0)
+            return 0, ''
+        except Exception as e:
+            return None, repr(e)
+
+    def _native_call(self, spec):
+        """'ui.right', 'ui.jog:1' -> FL's own ui call. Returns (handled_result, error_text)."""
+        if str(spec).startswith('wsh:'):
+            return self._wsh_send(str(spec)[4:])
+        try:
+            mod, _, rest = str(spec).partition('.')
+            name, _, arg = rest.partition(':')
+            fn = getattr(ui if mod == 'ui' else None, name, None)
+            if fn is None:
+                return None, 'no such call'
+            return (fn(int(arg)) if arg else fn()), ''
+        except Exception as e:
+            return None, repr(e)
+
+    def _flex_column(self, direction):
+        """FLEX 2026.2 double browser: < = bank column, > = preset column, via FL-native ui calls
+        (keystroke injection is not available in FL's script interpreter)."""
+        if not self._flex_active():
+            debug.status('FLEX', 'column skipped: focused plugin is not in FLEX_COLUMN_PLUGINS')
             return False
+        if getattr(config, 'FLEX_FOCUS_EDITOR', True):
+            try:
+                channels.focusEditor(channels.selectedChannel())
+            except Exception:
+                pass
+        if getattr(config, 'FLEX_PROBE', False):
+            sets = tuple(getattr(config, 'FLEX_PROBE_CALLS', (('ui.left', 'ui.right'),)))
+            if direction > 0:
+                self._flex_probe_idx = (self._flex_probe_idx + 1) % len(sets)
+            idx = self._flex_probe_idx % len(sets)
+            spec = sets[idx][1 if direction > 0 else 0]
+            res, err = self._native_call(spec)
+            label = 'probe %d/%d' % (idx + 1, len(sets))
+            debug.status('FLEX', '%s %s -> %r %s' % (label, spec, res, err))
+            self._display_hint('FLEX ' + label, spec[:16])
+            return True
+        spec = getattr(config, 'FLEX_NATIVE_LEFT' if direction < 0 else 'FLEX_NATIVE_RIGHT',
+                       'ui.left' if direction < 0 else 'ui.right')
+        res, err = self._native_call(spec)
+        debug.status('FLEX', 'column %s -> %r %s' % (spec, res, err))
         self._display_hint('FLEX', 'Bank column' if direction < 0 else 'Preset column')
         return True
 
@@ -1226,8 +1263,18 @@ class ArturiaMidiProcessor:
                 return
             arturia_playlist.select_playlist_track_from_pattern(next)
 
+    def _arrow_trace(self, side):
+        try:
+            name = ui.getFocusedPluginName()
+        except Exception as e:
+            name = 'ERR %r' % (e,)
+        debug.status('Arrow', '%s pressed: focused=%r nav=%s target=%r select=%s plugin=%r flex=%s' % (
+            side, self._focused_window, self._window_nav_mode, self._window_nav_target,
+            self._window_select_mode, name, self._flex_active()))
+
     def OnNavigationLeft(self, event):
         if self._is_pressed(event):
+            self._arrow_trace('<')
             if not self._window_nav_mode and not self._window_select_mode:
                 if self._focused_window_nav_left():
                     return
@@ -1255,6 +1302,7 @@ class ArturiaMidiProcessor:
 
     def OnNavigationRight(self, event):
         if self._is_pressed(event):
+            self._arrow_trace('>')
             if not self._window_nav_mode and not self._window_select_mode:
                 if self._focused_window_nav_right():
                     return
@@ -1364,7 +1412,9 @@ class ArturiaMidiProcessor:
         if (not self._window_select_mode and not self._window_nav_mode
                 and self._get_focused_window() == _WID_PLUGIN and self._flex_active()):
             # FLEX: the jog press is Enter (loads the highlighted preset)
-            if not self._send_key_spec('return'):
+            rc, err = self._wsh_send('{ENTER}') if getattr(config, 'FLEX_WSH', True) else (None, 'off')
+            debug.status('FLEX', 'jog press ENTER via wsh -> %r %s' % (rc, err))
+            if err and not self._send_key_spec('return'):
                 Actions.enter(None)
             self._button_hold_action_committed = True
             return

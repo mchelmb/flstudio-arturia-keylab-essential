@@ -156,8 +156,25 @@ JOG_PARAM_STEP = 0.01           # value change per jog click while editing a par
 PATCH_NAV_KEYS_PLUGINS = ('FLEX',)
 # FLEX 2026.2+ double browser: Left/Right arrows send real Left/Right keys (jog = Up/Down) to switch column.
 # Set to () to keep the arrows as the parameter cursor in FLEX.
-FLEX_COLUMN_PLUGINS = ('FLEX',)
+# FLEX_COLUMN_PLUGINS = ('FLEX',)
+FLEX_COLUMN_PLUGINS = ()
+
 FLEX_COLUMN_KEYS = ('left', 'right')
+# Focus the plugin editor before sending FLEX's Left/Right (needed when keystroke injection is unavailable).
+FLEX_FOCUS_EDITOR = False
+# FLEX columns use FL's own ui calls. FLEX_PROBE=True: each '>' press tries the next pair below (watch which
+# one switches FLEX's column, see the console/LCD 'probe N/M'), then fix FLEX_NATIVE_* and set FLEX_PROBE=False.
+FLEX_PROBE = False
+FLEX_PROBE_CALLS = (('ui.left', 'ui.right'), ('ui.jog:-1', 'ui.jog:1'), ('ui.selectWindow:1', 'ui.selectWindow:0'),
+                    ('ui.up', 'ui.down'), ('ui.previous', 'ui.next'), ('ui.jog2:-1', 'ui.jog2:1'),
+                    ('ui.moveJog:-1', 'ui.moveJog:1'), ('ui.strip:-1', 'ui.strip:1'))
+FLEX_NATIVE_LEFT = 'wsh:{LEFT}'
+FLEX_NATIVE_RIGHT = 'wsh:{RIGHT}'
+# True: the jog press in FLEX sends Enter through Windows Script Host (wscript SendKeys).
+FLEX_WSH = False
+# 'file' (default): write flex_keys.cmd for Patch\flex_keys_helper.ps1 to press; 'powershell' / 'vbs' need FL to be
+# allowed to start processes (it usually is not).
+FLEX_WSH_ENGINE = 'file'
 # Hold time for every long-press button (CATEGORY, PRESET, Part/Next, jog ...). Lower = snappier.
 LONG_PRESS_MS = 350
 
