@@ -1,3 +1,5 @@
+# CHANGELOG
+# 2026-12-21  (v1.1.3-17) New LAYER_* switches: channel-rack layer, slider soft-takeover, focus hint (ADR 0004).
 # User-settable settings to alter behavior of keyboard
 import device
 
@@ -36,6 +38,16 @@ SLIDERS_FIRST_CONTROL_PLUGINS = False
 # for track 1 is set to 100% and mixer is at 50%, then mixer sliders won't do anything until they cross or match the
 # value of the mixer.
 ENABLE_MIXER_SLIDERS_PICKUP_MODE = True
+
+# v1.1.3-17 layer select. Prev long-press cycles the control layer Plugin -> Mixer -> Channel Rack.
+# Channel Rack layer: sliders 1-8 = channel volume, knobs 1-8 = channel pan (slider 9 stays master).
+LAYER_CHANNEL_RACK_ENABLED = True
+# Soft-takeover for channel and plugin sliders: a slider does nothing until it reaches (or crosses)
+# the current value, so switching layer/page/plugin never makes a value jump.
+LAYER_PICKUP_ALL = True
+LAYER_PICKUP_TOLERANCE = 2      # 0-127 counts; 'close enough' counts as picked up
+# Window focus only SUGGESTS a layer (LCD flash); it never switches anything by itself.
+LAYER_FOCUS_HINT = True
 
 # If True, changes to the controls also update the FL hint panel when appropriate Useful if you can't visually see the
 # display on keyboard and need feedback from FL Studio (i.e. plugin active but UI hidden).

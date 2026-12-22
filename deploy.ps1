@@ -1,3 +1,7 @@
+# CHANGELOG
+# 2026-12-21  (v1.1.3-18) vst_default_maps.json: a live copy that differs from the repository copy is kept (it holds your
+#             learned/auto-added maps). -OverwriteMaps replaces it after a timestamped backup. -Preview shows 'kept'.
+#
 # Deploys this script folder to FL Studio's Hardware directory.
 #
 # Copies ONLY legitimate project files. Explicitly refuses to copy any .py file whose name
@@ -12,7 +16,8 @@
 
 param(
     [string]$Destination = "$env:USERPROFILE\Documents\Image-Line\FL Studio\Settings\Hardware\flstudio-arturia-keylab-essential-nav",
-    [switch]$Preview    # list what would be copied, change nothing
+    [switch]$Preview,   # list what would be copied, change nothing
+    [switch]$OverwriteMaps    # replace a differing live vst_default_maps.json (a backup is made first)
 )
 
 $ErrorActionPreference = 'Stop'
@@ -56,7 +61,8 @@ if ($Preview) {
     }
     foreach ($f in @('vst_default_maps.json')) {
         $d = Join-Path $Destination $f
-        $state = if (-not (Test-Path $d)) { 'new    ' } elseif ((Get-FileHash $d).Hash -ne (Get-FileHash (Join-Path $source $f)).Hash) { 'changed' } else { 'same   ' }
+        $differs = (Test-Path $d) -and ((Get-FileHash $d).Hash -ne (Get-FileHash (Join-Path $source $f)).Hash)
+        $state = if (-not (Test-Path $d)) { 'new    ' } elseif ($differs -and $OverwriteMaps) { 'changed' } elseif ($differs) { 'kept   ' } else { 'same   ' }
         Write-Host "$state $f"
     }
     return
@@ -107,8 +113,19 @@ foreach ($dir in @('vst_maps')) {
 # source, but deploy the authoritative file beside the driver when it exists.
 $userMap = Join-Path $source 'vst_default_maps.json'
 if (Test-Path $userMap) {
-    Copy-Item $userMap -Destination $Destination -Force
-    Write-Host 'Copied file: vst_default_maps.json'
+    $liveMap = Join-Path $Destination 'vst_default_maps.json'
+    $mapsDiffer = (Test-Path $liveMap) -and ((Get-FileHash $liveMap).Hash -ne (Get-FileHash $userMap).Hash)
+    if ($mapsDiffer -and -not $OverwriteMaps) {
+        Write-Host 'Kept live vst_default_maps.json (differs from the repository copy). Use -OverwriteMaps to replace it.' -ForegroundColor Yellow
+    } else {
+        if ($mapsDiffer) {
+            $backup = "$liveMap.bak-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+            Copy-Item $liveMap -Destination $backup -Force
+            Write-Host "Backed up live map: $backup"
+        }
+        Copy-Item $userMap -Destination $Destination -Force
+        Write-Host 'Copied file: vst_default_maps.json'
+    }
 }
 
 # Copy the .pyd if present (pykeys - harmless if unused).

@@ -24,6 +24,11 @@ reload unless the setting is described as project-persisted.
   encoders to channel volume, panning, and target mixer track.
 - `SLIDERS_FIRST_CONTROL_PLUGINS`: start sliders in plugin mode instead of mixer mode.
 - `ENABLE_MIXER_SLIDERS_PICKUP_MODE`: prevent mixer jumps until a slider crosses its current value.
+- `LAYER_CHANNEL_RACK_ENABLED` (True): adds the Channel Rack layer to the Prev long-press cycle
+  (Plugin > Mixer > Channel Rack): sliders 1-8 channel volume, knobs 1-8 channel pan, slider 9 master.
+- `LAYER_PICKUP_ALL` (True) / `LAYER_PICKUP_TOLERANCE` (2, in 0-127 counts): soft-takeover for channel and
+  plugin sliders; a slider does nothing (LCD shows LOCK) until it reaches or crosses the current value.
+- `LAYER_FOCUS_HINT` (True): window focus only flashes `Focus: <layer> / Hold Prev=switch` on the LCD (ADR 0004).
 - `MAX_MIXER_VOLUME`: mixer volume ceiling as a percentage. Values above 100 can overdrive levels.
 - `PLUGIN_FORWARDING_MIDI_IN_PORT`: MIDI input port used for generic plugin CC forwarding.
 - `ENABLE_MPC_STYLE_PADS`: assign pads in a 4x4 MPC-style channel layout.

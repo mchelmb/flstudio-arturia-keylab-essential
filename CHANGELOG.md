@@ -4,6 +4,15 @@ This project is a focused fork of the Arturia KeyLab MIDI script originally deve
 Juang. Dates below reflect repository history and describe the major behavior changes, not every
 upstream change.
 
+## V1.1.3 - unreleased
+
+- Layer select (patch 17): Prev long-press cycles Plugin > Mixer > Channel Rack. Channel Rack layer: sliders
+  1-8 = channel volume, knobs 1-8 = channel pan, Next/Prev = pages of 8, bank buttons select channels.
+- Soft-takeover on channel and plugin sliders (`LAYER_PICKUP_ALL`, `LAYER_PICKUP_TOLERANCE`); LCD shows LOCK.
+- Window focus only suggests a layer with an LCD flash (`LAYER_FOCUS_HINT`); it never switches or moves anything.
+- New switches: `LAYER_CHANNEL_RACK_ENABLED`, `LAYER_PICKUP_ALL`, `LAYER_PICKUP_TOLERANCE`, `LAYER_FOCUS_HINT`.
+- `deploy.ps1` keeps a live `vst_default_maps.json` that differs from the repository copy; `-OverwriteMaps` replaces it after a backup (patch 18).
+
 ## V1.1.2 - 2026-12-04
 
 - FLEX double-browser: Left/Right arrows switch browse column (`FLEX_COLUMN_PLUGINS`, `FLEX_COLUMN_KEYS`).

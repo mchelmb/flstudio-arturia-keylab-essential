@@ -1,0 +1,5 @@
+# ADR 0004: Explicit control layers; focus only hints
+**Status:** ACCEPTED
+**Context:** Making faders/encoders follow window focus (Channel Rack, Mixer, plugin) is quick but fragile: FL's focus detection is inconsistent (e.g. FLEX's inner browser), moving to another window changes the target mid-move, non-motorised faders then jump, and a mis-focused window silently edits the wrong thing or records automation on it.
+**Decision:** The control target is a layer chosen by the user (Prev long-press: Plugin > Mixer > Channel Rack). Focus never switches a layer; it only flashes a suggestion on the LCD (`LAYER_FOCUS_HINT`). Sliders use soft-takeover on every layer (`LAYER_PICKUP_ALL`) so a layer, page or plugin change never makes a value jump.
+**Consequences:** One extra long-press to switch layer in exchange for predictable targets and no jumps. The older focus-driven knobs 1-3 in the Channel Rack (`ENABLE_CHANNEL_RACK_CONTEXT_KNOBS`) remain the one focus-driven mapping; set it False for fully explicit control.

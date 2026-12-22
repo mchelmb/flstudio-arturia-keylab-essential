@@ -1,3 +1,6 @@
+# CHANGELOG
+# 2026-12-21  (v1.1.3-17) _poll_focused_window tells the encoders about a focus change (LCD layer hint only).
+
 import _random
 import time
 import traceback
@@ -641,6 +644,10 @@ class ArturiaMidiProcessor:
         self._focused_window = found
         if previous != found:
             self._status.invalidate()
+            try:   # v1.1.3-17: focus only suggests a layer (LCD flash); it never switches it
+                self._controller.encoders().NotifyFocusChange(found)
+            except Exception as exc:
+                debug.log('Focus', 'layer hint failed: %s' % repr(exc))
             if found != _WID_PLUGIN:
                 self._jog.reset()
         if previous is not None and previous != found:

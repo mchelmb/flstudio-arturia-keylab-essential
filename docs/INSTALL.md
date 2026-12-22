@@ -28,8 +28,8 @@ in DAW Mode.
    ```
 
    A different destination can be supplied with `-Destination`; `-Preview` lists what would be
-   copied (new / changed / same) without copying. Back up the Hardware folder first if you keep
-   your own `vst_default_maps.json` there: deploy replaces it with the repository copy.
+   copied (new / changed / same / kept) without copying. A live `vst_default_maps.json` that differs
+   from the repository copy is kept; `-OverwriteMaps` replaces it after a timestamped backup.
 3. In FL Studio, open `Options -> MIDI Settings`.
 4. Select the Arturia DAW input port.
 5. Choose `Arturia Keylab mkII DAW (MIDIIN2/MIDIOUT2) NAV` as the controller type.

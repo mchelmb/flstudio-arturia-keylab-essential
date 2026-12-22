@@ -1,3 +1,10 @@
+# CHANGELOG
+# 2026-12-21  (v1.1.3-17) Channel Rack control layer (sliders = channel volume, knobs = pan, pages of 8); Prev long-press
+#             cycles Plugin > Mixer > Channel Rack; soft-takeover on channel and plugin sliders; NotifyFocusChange()
+#             flashes a layer suggestion on the LCD and never switches by itself.
+
+from typing import Any, Dict, List, Tuple
+
 import channels
 import device
 import general
@@ -76,9 +83,16 @@ class ArturiaInputControls:
      """
     INPUT_MODE_CHANNEL_PLUGINS = 0
     INPUT_MODE_MIXER_OVERVIEW = 1
+    INPUT_MODE_CHANNEL_RACK = 2     # v1.1.3-17
     MODE_NAMES = {
         INPUT_MODE_CHANNEL_PLUGINS: 'Channel Plugin',
         INPUT_MODE_MIXER_OVERVIEW: 'Mixer Panel',
+        INPUT_MODE_CHANNEL_RACK: 'Channel Rack',
+    }
+    LAYER_SHORT = {
+        INPUT_MODE_CHANNEL_PLUGINS: 'Plugin',
+        INPUT_MODE_MIXER_OVERVIEW: 'Mixer',
+        INPUT_MODE_CHANNEL_RACK: 'Chan Rack',
     }
     MAX_NUM_PAGES = 16   # Bank 0-F for plugins and 0 - 127 for mixer
 
@@ -141,6 +155,10 @@ class ArturiaInputControls:
         self._plugin_toggle_map = {}
         # Arturia keyboards only have 9 sliders
         self._mixer_slider_initial_values = [-1]*9
+        # v1.1.3-17: channel layer page, and soft-takeover state for channel/plugin sliders
+        self._current_index_channel = 0
+        self._pickup_state: Dict[Tuple[Any, ...], int] = {}
+        self._pickup_ctx: Tuple[Any, ...] = ()
 
         self._last_hint_time_ms = 0
         self._last_dumped_plugin_name = None
@@ -152,7 +170,7 @@ class ArturiaInputControls:
         arturia_auto_mapper.get_instance().set_display_hint_fn(self._display_hint)
 
     def ToggleCurrentMode(self):
-        self._current_mode = (self._current_mode + 1) % len(ArturiaInputControls.MODE_NAMES)
+        self._current_mode = self._next_layer()   # v1.1.3-17: Plugin -> Mixer -> Channel Rack
         self._display_hint('Controlling', ArturiaInputControls.MODE_NAMES[self._current_mode],
                            fl_hint=config.ENABLE_CONTROLS_FL_HINTS)
         self._update_lights()
@@ -170,6 +188,9 @@ class ArturiaInputControls:
             self._display_hint('Not implemented', 'TODO')
 
     def NextControlsPage(self):
+        if self._current_mode == ArturiaInputControls.INPUT_MODE_CHANNEL_RACK:
+            self._page_channels(1)   # v1.1.3-17
+            return
         if self._current_mode == ArturiaInputControls.INPUT_MODE_MIXER_OVERVIEW:
             self._current_index_mixer = (self._current_index_mixer + 1) % ArturiaInputControls.MAX_NUM_PAGES
             self._display_mixer_update_hint()
@@ -184,6 +205,9 @@ class ArturiaInputControls:
         return self._current_mode == ArturiaInputControls.INPUT_MODE_CHANNEL_PLUGINS
 
     def PrevControlsPage(self):
+        if self._current_mode == ArturiaInputControls.INPUT_MODE_CHANNEL_RACK:
+            self._page_channels(-1)   # v1.1.3-17
+            return
         if self._current_mode == ArturiaInputControls.INPUT_MODE_MIXER_OVERVIEW:
             self._current_index_mixer = (self._current_index_mixer - 1) % ArturiaInputControls.MAX_NUM_PAGES
             self._display_mixer_update_hint()
@@ -220,6 +244,9 @@ class ArturiaInputControls:
             and knob_index == 7
             and arturia_auto_mapper.get_instance().IsEncoder8VolumeOverrideEnabled()):
             self._process_plugin_volume_event(event, delta)
+            return self
+        if self._current_mode == ArturiaInputControls.INPUT_MODE_CHANNEL_RACK:
+            self._process_knobs_channel_pan(knob_index, delta)   # v1.1.3-17
             return self
         if self._current_mode == ArturiaInputControls.INPUT_MODE_MIXER_OVERVIEW:
             self._process_knobs_mixer_track(knob_index, delta)
@@ -282,6 +309,104 @@ class ArturiaInputControls:
 
     def _reset_sliders_pickup_status(self):
         self._mixer_slider_initial_values = [-1]*9
+        self._pickup_state = {}   # v1.1.3-17
+
+    # ---- v1.1.3-17: layer select, soft-takeover, focus hint -----------------------------------
+    def _layer_order(self) -> List[int]:
+        order = [ArturiaInputControls.INPUT_MODE_CHANNEL_PLUGINS,
+                 ArturiaInputControls.INPUT_MODE_MIXER_OVERVIEW]
+        if getattr(config, 'LAYER_CHANNEL_RACK_ENABLED', True):
+            order.append(ArturiaInputControls.INPUT_MODE_CHANNEL_RACK)
+        return order
+
+    def _next_layer(self) -> int:
+        order = self._layer_order()
+        try:
+            pos = order.index(self._current_mode)
+        except ValueError:
+            pos = -1
+        return order[(pos + 1) % len(order)]
+
+    def _channel_bank_page(self) -> int:
+        """Page (groups of 8) used for the bank buttons / bank lights."""
+        if self._current_mode == ArturiaInputControls.INPUT_MODE_CHANNEL_RACK:
+            return self._current_index_channel
+        return self._current_index_mixer
+
+    def _page_channels(self, step: int) -> None:
+        count = channels.channelCount()
+        pages = max(1, (count + 7) // 8)
+        self._current_index_channel = (self._current_index_channel + step) % pages
+        first = self._current_index_channel * 8 + 1
+        last = max(first, min(count, first + 7))
+        self._display_hint('Controlling', 'Channels %d - %d' % (first, last),
+                           fl_hint=config.ENABLE_CONTROLS_FL_HINTS)
+        self._update_lights()
+        self._reset_sliders_pickup_status()
+
+    def _slider_gate(self, key: Tuple[Any, ...], hw: int, target: float) -> bool:
+        """Soft-takeover. True once the slider is close to, or has crossed, the target (0-1).
+        State is kept per key and cleared on layer/page/plugin change."""
+        if not getattr(config, 'LAYER_PICKUP_ALL', True):
+            return True
+        picked = -1
+        tgt = int(round(max(0.0, min(1.0, target)) * 127))
+        tol = int(getattr(config, 'LAYER_PICKUP_TOLERANCE', 2))
+        last = self._pickup_state.get(key)
+        if last == picked:
+            return True
+        if abs(hw - tgt) <= tol or (last is not None and (last - tgt) * (hw - tgt) <= 0):
+            self._pickup_state[key] = picked
+            return True
+        self._pickup_state[key] = hw
+        return False
+
+    def _pickup_context(self, ctx: Tuple[Any, ...]) -> None:
+        """Forget pickup state when the target context (channel / plugin / bank) changed."""
+        if ctx != self._pickup_ctx:
+            self._pickup_ctx = ctx
+            self._pickup_state = {}
+
+    def _process_sliders_channel_volume(self, slider_index: int, value: int) -> None:
+        ch = self._current_index_channel * 8 + slider_index
+        if ch < 0 or ch >= channels.channelCount():
+            self._display_hint('No channel', '%d' % (ch + 1))
+            return
+        name = channels.getChannelName(ch)[:16]
+        if not self._slider_gate(('ch', ch), value, channels.getChannelVolume(ch)):
+            self._display_hint(name, 'Vol %d%% LOCK' % int(channels.getChannelVolume(ch) * 100),
+                               fl_hint=config.ENABLE_CONTROLS_FL_HINTS)
+            return
+        vol = max(0.0, min(1.0, value / 127.0))
+        channels.setChannelVolume(ch, vol)
+        self._display_hint(name, 'Vol %d%%' % int(vol * 100), fl_hint=config.ENABLE_CONTROLS_FL_HINTS)
+
+    def _process_knobs_channel_pan(self, knob_index: int, delta: int) -> None:
+        if knob_index < 8:
+            ch = self._current_index_channel * 8 + knob_index
+        else:
+            ch = channels.selectedChannel()   # knob 9 = the selected channel
+        if ch < 0 or ch >= channels.channelCount():
+            self._display_hint('No channel', '%d' % (ch + 1))
+            return
+        pan = max(-1.0, min(1.0, channels.getChannelPan(ch) + delta / 100.0))
+        channels.setChannelPan(ch, pan)
+        self._display_hint(channels.getChannelName(ch)[:16], 'Pan %+d%%' % int(pan * 100),
+                           fl_hint=config.ENABLE_CONTROLS_FL_HINTS)
+
+    def NotifyFocusChange(self, window: Any) -> None:
+        """Focus only suggests a layer: a short LCD flash, nothing is switched or moved."""
+        if not getattr(config, 'LAYER_FOCUS_HINT', True) or window is None:
+            return
+        wanted = {
+            WID_PLUGIN: ArturiaInputControls.INPUT_MODE_CHANNEL_PLUGINS,
+            getattr(midi, 'widMixer', 0): ArturiaInputControls.INPUT_MODE_MIXER_OVERVIEW,
+            getattr(midi, 'widChannelRack', 1): ArturiaInputControls.INPUT_MODE_CHANNEL_RACK,
+        }.get(window)
+        if wanted is None or wanted == self._current_mode or wanted not in self._layer_order():
+            return
+        self._display_hint('Focus: ' + ArturiaInputControls.LAYER_SHORT[wanted], 'Hold Prev=switch',
+                           transient=True)
 
     def _process_sliders_track_volume(self, slider_index, value):
         track_index = (self._current_index_mixer * 8 + slider_index) + 1
@@ -395,6 +520,14 @@ class ArturiaInputControls:
             return False
 
         plugin_idx = channels.channelNumber()
+        # v1.1.3-17: soft-takeover so a new plugin/bank/layer never makes the value jump
+        self._pickup_context((plugin_idx, plugin_name, self._current_index_plugin))
+        if not self._slider_gate(('pl', param_index), value, plugins.getParamValue(param_index, plugin_idx)):
+            self._display_hint(plugins.getParamName(param_index, plugin_idx),
+                               '%d%% LOCK' % round(100 * plugins.getParamValue(param_index, plugin_idx)),
+                               fl_hint=config.ENABLE_CONTROLS_FL_HINTS)
+            event.handled = True
+            return True
         plugins.setParamValue(value / 127.0, param_index, plugin_idx)
         param_name = plugins.getParamName(param_index, plugin_idx)
         param_value = round(100 * plugins.getParamValue(param_index, plugin_idx))
@@ -526,6 +659,8 @@ class ArturiaInputControls:
             return self
         if self._current_mode == ArturiaInputControls.INPUT_MODE_MIXER_OVERVIEW:
             self._process_sliders_track_volume(slider_index, value)
+        elif self._current_mode == ArturiaInputControls.INPUT_MODE_CHANNEL_RACK:
+            self._process_sliders_channel_volume(slider_index, value)   # v1.1.3-17
         else:
             self._process_plugin_slider_event(event, slider_index, value)
         return self
@@ -537,7 +672,7 @@ class ArturiaInputControls:
             self._process_plugin_button_event(event, button_index)
 
     def GetBankChannelIndex(self, button_index):
-        return button_index + (8 * self._current_index_mixer)
+        return button_index + (8 * self._channel_bank_page())   # v1.1.3-17
 
     def StartOrEndSliderInput(self):
         pass
@@ -606,7 +741,7 @@ class ArturiaInputControls:
         })
 
         channel_idx = channels.selectedChannel()
-        selected_idx = channel_idx - (self._current_index_mixer * 8)
+        selected_idx = channel_idx - (self._channel_bank_page() * 8)   # v1.1.3-17
 
         if is_plugin_mode:
             values = [ArturiaLights.rgb2int(0x7F, 0, 0) if v else 0 for v in self._get_current_toggle_values()]
@@ -615,7 +750,7 @@ class ArturiaInputControls:
             values = [0]*9
             if config.ENABLE_COLORIZE_BANK_LIGHTS:
                 for i in range(8):
-                    idx = (self._current_index_mixer * 8) + i
+                    idx = (self._channel_bank_page() * 8) + i   # v1.1.3-17
                     if idx < channels.channelCount():
                         values[i] = ArturiaLights.fadedColor(channels.getChannelColor(idx))
 
