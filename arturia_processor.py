@@ -1,4 +1,6 @@
 # CHANGELOG
+# 2026-12-23  (v1.1.3-21) While focus is lost (hint + blinking Prev): short Prev switches to the suggested layer, Next dismisses.
+# 2026-12-22  (v1.1.3-19) OnIdle calls encoders().TickLayerHint() so the queued focus hint is shown after its delay.
 # 2026-12-21  (v1.1.3-17) _poll_focused_window tells the encoders about a focus change (LCD layer hint only).
 
 import _random
@@ -717,6 +719,10 @@ class ArturiaMidiProcessor:
             self._on_stall_recovered(gap)
             return
 
+        try:   # v1.1.3-19: show a queued layer-focus hint once its delay has passed
+            self._controller.encoders().TickLayerHint()
+        except Exception as exc:
+            debug.log('Focus', 'layer hint tick failed: %s' % repr(exc))
         if now_ms - self._last_focus_poll_ms >= FOCUS_POLL_INTERVAL_MS:
             self._last_focus_poll_ms = now_ms
             self._poll_focused_window()
@@ -1500,6 +1506,8 @@ class ArturiaMidiProcessor:
 
     def OnBankNextShortPress(self, event):
         debug.log('OnBankNext (short)', 'Dispatched', event=event)
+        if self._controller.encoders().TryLayerDismiss():   # v1.1.3-21: only while focus is lost
+            return
         if self._controller.encoders().IsPluginMode():
             # Live poll, not the throttled/cached _get_focused_window(): this only runs on a
             # discrete button press, so the cost is negligible, and a stale cache here was the
@@ -1512,6 +1520,8 @@ class ArturiaMidiProcessor:
 
     def OnBankNextLongPress(self, event):
         debug.log('OnBankNext (long)', 'Dispatched', event=event)
+        if self._controller.encoders().TryLayerDismiss():   # v1.1.3-21: only while focus is lost
+            return
         if self._controller.encoders().IsPluginMode():
             self._cycle_map_mode()
         else:
@@ -1522,6 +1532,8 @@ class ArturiaMidiProcessor:
 
     def OnBankPrevShortPress(self, event):
         debug.log('OnBankPrev (short)', 'Dispatched', event=event)
+        if self._controller.encoders().TryLayerCapture():   # v1.1.3-21: only while focus is lost
+            return
         if self._controller.encoders().IsPluginMode():
             if not ui.getFocused(_WID_PLUGIN):
                 debug.log('OnBankPrev', 'Ignored: plugin bank is not active')

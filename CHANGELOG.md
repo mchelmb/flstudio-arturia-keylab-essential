@@ -11,6 +11,12 @@ upstream change.
 - Soft-takeover on channel and plugin sliders (`LAYER_PICKUP_ALL`, `LAYER_PICKUP_TOLERANCE`); LCD shows LOCK.
 - Window focus only suggests a layer with an LCD flash (`LAYER_FOCUS_HINT`); it never switches or moves anything.
 - New switches: `LAYER_CHANNEL_RACK_ENABLED`, `LAYER_PICKUP_ALL`, `LAYER_PICKUP_TOLERANCE`, `LAYER_FOCUS_HINT`.
+- Layer feedback (patch 19): the layer switch shows `Layer / Plugin|Mixer|ChanRack` (Plugin and Channel Rack both read `CHANNEL`
+  before); the focus hint reads `<Layer> focused / Hold Prev=switch`, is shown after `LAYER_FOCUS_HINT_DELAY_MS` and is logged as `[Focus]`; `[Layer]` logs each switch.
+- FLEX LCD offset (patch 20): the patch name was read before the plugin had updated it (LCD showed the previous patch). It is now read
+  `JOG_NAME_DELAY_MS` after the step and re-read once; the LCD shows `...` meanwhile.
+- Lost focus stays lost (patch 21): the hint reads `<Layer> focused / Press Prev` and the Prev LED blinks until Prev (switch) or Next (dismiss)
+  is pressed, or focus returns to the current layer's window. Outside that state Prev and Next are untouched (nothing is re-mapped permanently).
 - `deploy.ps1` keeps a live `vst_default_maps.json` that differs from the repository copy; `-OverwriteMaps` replaces it after a backup (patch 18).
 
 ## V1.1.2 - 2026-12-04

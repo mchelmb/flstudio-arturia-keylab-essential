@@ -28,7 +28,13 @@ reload unless the setting is described as project-persisted.
   (Plugin > Mixer > Channel Rack): sliders 1-8 channel volume, knobs 1-8 channel pan, slider 9 master.
 - `LAYER_PICKUP_ALL` (True) / `LAYER_PICKUP_TOLERANCE` (2, in 0-127 counts): soft-takeover for channel and
   plugin sliders; a slider does nothing (LCD shows LOCK) until it reaches or crosses the current value.
-- `LAYER_FOCUS_HINT` (True): window focus only flashes `Focus: <layer> / Hold Prev=switch` on the LCD (ADR 0004).
+- `LAYER_FOCUS_HINT` (True): window focus only flashes `<Layer> focused / Press Prev` on the LCD (ADR 0004).
+- `LAYER_FOCUS_FLASH` (True) / `LAYER_FOCUS_FLASH_MS` (0) / `LAYER_FLASH_PERIOD_MS` (300): lost focus stays lost: the Prev LED blinks
+  until Prev (switch to the suggested layer) or Next (dismiss) is pressed, or focus returns to the current layer's window
+  (keyboard or mouse). `LAYER_FOCUS_FLASH_MS` > 0 also stops it after that long. Outside this state Prev and Next are unchanged.
+- `JOG_NAME_DELAY_MS` (150): the patch name is read this long after a jog step (then once more 500 ms later), because FLEX and
+  other slow plugins update it after the call returns; 0 restores the immediate read.
+- `LAYER_FOCUS_HINT_DELAY_MS` (400): the hint appears this long after the focus change, so auto-mapper hints do not overwrite it.
 - `MAX_MIXER_VOLUME`: mixer volume ceiling as a percentage. Values above 100 can overdrive levels.
 - `PLUGIN_FORWARDING_MIDI_IN_PORT`: MIDI input port used for generic plugin CC forwarding.
 - `ENABLE_MPC_STYLE_PADS`: assign pads in a 4x4 MPC-style channel layout.

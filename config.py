@@ -1,4 +1,7 @@
 # CHANGELOG
+# 2026-12-23  (v1.1.3-21) LAYER_FOCUS_FLASH, LAYER_FOCUS_FLASH_MS, LAYER_FLASH_PERIOD_MS.
+# 2026-12-23  (v1.1.3-20) JOG_NAME_DELAY_MS.
+# 2026-12-22  (v1.1.3-19) LAYER_FOCUS_HINT_DELAY_MS.
 # 2026-12-21  (v1.1.3-17) New LAYER_* switches: channel-rack layer, slider soft-takeover, focus hint (ADR 0004).
 # User-settable settings to alter behavior of keyboard
 import device
@@ -48,6 +51,14 @@ LAYER_PICKUP_ALL = True
 LAYER_PICKUP_TOLERANCE = 2      # 0-127 counts; 'close enough' counts as picked up
 # Window focus only SUGGESTS a layer (LCD flash); it never switches anything by itself.
 LAYER_FOCUS_HINT = True
+# Patch name on the LCD is read this long after a jog step (plugins update it late; 0 = read at once, old behaviour).
+JOG_NAME_DELAY_MS = 150
+# Lost focus stays lost: Prev blinks until Prev (switch to the suggested layer) or Next (dismiss) is pressed, or focus returns
+# to the current layer's window. Outside that state Prev and Next keep their normal function.
+LAYER_FOCUS_FLASH = True
+LAYER_FOCUS_FLASH_MS = 0         # 0 = blink until resolved; > 0 = also stop after this many ms
+LAYER_FLASH_PERIOD_MS = 300
+LAYER_FOCUS_HINT_DELAY_MS = 400   # shown this long after the focus change, so other hints cannot overwrite it
 
 # If True, changes to the controls also update the FL hint panel when appropriate Useful if you can't visually see the
 # display on keyboard and need feedback from FL Studio (i.e. plugin active but UI hidden).

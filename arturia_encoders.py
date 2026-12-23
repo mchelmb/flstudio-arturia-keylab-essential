@@ -1,9 +1,15 @@
 # CHANGELOG
+# 2026-12-23  (v1.1.3-21) Lost focus stays lost: when the focused window suggests another layer the hint shows and Prev blinks
+#             until Prev (switch) or Next (dismiss) is pressed, or focus returns to the current layer's window; a short Prev
+#             press in that state switches to the suggested layer (TryLayerCapture). Outside it Prev/Next are untouched.
+# 2026-12-22  (v1.1.3-19) Layer switch now shows 'Layer / Plugin|Mixer|ChanRack' (the old text was cut to 'CHANNEL' for both
+#             Plugin and Channel Rack); the focus hint is shown after LAYER_FOCUS_HINT_DELAY_MS (TickLayerHint from OnIdle)
+#             so auto-mapper hints no longer overwrite it; [Layer] / [Focus] console lines.
 # 2026-12-21  (v1.1.3-17) Channel Rack control layer (sliders = channel volume, knobs = pan, pages of 8); Prev long-press
 #             cycles Plugin > Mixer > Channel Rack; soft-takeover on channel and plugin sliders; NotifyFocusChange()
 #             flashes a layer suggestion on the LCD and never switches by itself.
 
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import channels
 import device
@@ -92,7 +98,7 @@ class ArturiaInputControls:
     LAYER_SHORT = {
         INPUT_MODE_CHANNEL_PLUGINS: 'Plugin',
         INPUT_MODE_MIXER_OVERVIEW: 'Mixer',
-        INPUT_MODE_CHANNEL_RACK: 'Chan Rack',
+        INPUT_MODE_CHANNEL_RACK: 'ChanRack',
     }
     MAX_NUM_PAGES = 16   # Bank 0-F for plugins and 0 - 127 for mixer
 
@@ -159,6 +165,10 @@ class ArturiaInputControls:
         self._current_index_channel = 0
         self._pickup_state: Dict[Tuple[Any, ...], int] = {}
         self._pickup_ctx: Tuple[Any, ...] = ()
+        self._focus_hint_due: Optional[Tuple[int, int]] = None   # (due ms, suggested layer)
+        self._layer_capture: Optional[Tuple[int, int]] = None   # (deadline ms or 0 = none, layer) while Prev blinks
+        self._flash_on = False
+        self._flash_next_ms = 0
 
         self._last_hint_time_ms = 0
         self._last_dumped_plugin_name = None
@@ -170,9 +180,15 @@ class ArturiaInputControls:
         arturia_auto_mapper.get_instance().set_display_hint_fn(self._display_hint)
 
     def ToggleCurrentMode(self):
-        self._current_mode = self._next_layer()   # v1.1.3-17: Plugin -> Mixer -> Channel Rack
-        self._display_hint('Controlling', ArturiaInputControls.MODE_NAMES[self._current_mode],
-                           fl_hint=config.ENABLE_CONTROLS_FL_HINTS)
+        self._set_layer(self._next_layer())   # v1.1.3-17: Plugin -> Mixer -> Channel Rack
+
+    def _set_layer(self, layer: int) -> None:
+        self._current_mode = layer
+        self._focus_hint_due = None
+        self._end_layer_capture(restore_led=False)   # _update_lights() below sets the real LED state
+        layer_name = ArturiaInputControls.LAYER_SHORT[layer]
+        log('Layer', 'switched to %s (mode=%d)' % (layer_name, layer))
+        self._display_hint('Layer', layer_name, fl_hint=config.ENABLE_CONTROLS_FL_HINTS)
         self._update_lights()
         self._reset_sliders_pickup_status()
 
@@ -395,18 +411,89 @@ class ArturiaInputControls:
                            fl_hint=config.ENABLE_CONTROLS_FL_HINTS)
 
     def NotifyFocusChange(self, window: Any) -> None:
-        """Focus only suggests a layer: a short LCD flash, nothing is switched or moved."""
-        if not getattr(config, 'LAYER_FOCUS_HINT', True) or window is None:
+        """Focus only suggests a layer: a short LCD flash, nothing is switched or moved.
+        The flash is queued and shown by TickLayerHint after a short delay, so hints the auto-mapper
+        shows when a plugin gains focus cannot overwrite it."""
+        if not getattr(config, 'LAYER_FOCUS_HINT', True):
             return
-        wanted = {
+        wanted = None if window is None else {
             WID_PLUGIN: ArturiaInputControls.INPUT_MODE_CHANNEL_PLUGINS,
             getattr(midi, 'widMixer', 0): ArturiaInputControls.INPUT_MODE_MIXER_OVERVIEW,
             getattr(midi, 'widChannelRack', 1): ArturiaInputControls.INPUT_MODE_CHANNEL_RACK,
         }.get(window)
-        if wanted is None or wanted == self._current_mode or wanted not in self._layer_order():
+        log('Focus', 'window=%s suggests layer=%s, current layer=%s' % (window, wanted, self._current_mode))
+        if wanted == self._current_mode:      # focus is back on the current layer's window: no longer lost
+            self._focus_hint_due = None
+            self._end_layer_capture()
             return
-        self._display_hint('Focus: ' + ArturiaInputControls.LAYER_SHORT[wanted], 'Hold Prev=switch',
+        if wanted is None or wanted not in self._layer_order():
+            return                            # a window with no layer: a lost focus stays lost
+        delay = int(getattr(config, 'LAYER_FOCUS_HINT_DELAY_MS', 400))
+        self._focus_hint_due = (int(ArturiaDisplay.time_ms()) + delay, wanted)
+
+    def _end_layer_capture(self, restore_led: bool = True) -> None:
+        """Ends the temporary Prev capture; Prev's LED goes back to its normal meaning (Mixer layer = lit)."""
+        if self._layer_capture is None:
+            return
+        self._layer_capture = None
+        self._flash_on = False
+        if restore_led:
+            self._lights.SetLights({ArturiaLights.ID_BANK_PREVIOUS: ArturiaLights.AsOnOffByte(
+                self._current_mode == ArturiaInputControls.INPUT_MODE_MIXER_OVERVIEW)})
+
+    def _capture_expired(self, now: int) -> bool:
+        cap = self._layer_capture
+        if cap is None:
+            return True
+        return cap[1] == self._current_mode or (cap[0] > 0 and now >= cap[0])
+
+    def TryLayerCapture(self) -> bool:
+        """A short Prev press while focus is lost switches to the suggested layer. Returns True when it did, so
+        the caller skips Prev's normal action. With no lost focus this is a no-op (Prev is never hijacked)."""
+        cap = self._layer_capture
+        if cap is None:
+            return False
+        if self._capture_expired(int(ArturiaDisplay.time_ms())):
+            self._end_layer_capture()
+            return False
+        log('Layer', 'Prev press captured -> %s' % ArturiaInputControls.LAYER_SHORT[cap[1]])
+        self._set_layer(cap[1])
+        return True
+
+    def TryLayerDismiss(self) -> bool:
+        """A Next press while focus is lost dismisses the blink and keeps the current layer (Next's normal action
+        is skipped once). With no lost focus this is a no-op."""
+        if self._layer_capture is None:
+            return False
+        log('Layer', 'Next press dismissed the focus hint')
+        self._end_layer_capture()
+        return True
+
+    def TickLayerHint(self) -> None:
+        """Called from OnIdle: blinks Prev while focus is lost, shows a queued focus hint when due."""
+        now = int(ArturiaDisplay.time_ms())
+        if self._layer_capture is not None:
+            if self._capture_expired(now):
+                self._end_layer_capture()
+            elif now >= self._flash_next_ms:
+                self._flash_on = not self._flash_on
+                self._flash_next_ms = now + int(getattr(config, 'LAYER_FLASH_PERIOD_MS', 300))
+                self._lights.SetLights({ArturiaLights.ID_BANK_PREVIOUS: ArturiaLights.AsOnOffByte(self._flash_on)})
+        due = self._focus_hint_due
+        if due is None or now < due[0]:
+            return
+        self._focus_hint_due = None
+        wanted = due[1]
+        if wanted == self._current_mode:
+            return
+        log('Focus', 'hint shown: %s focused' % ArturiaInputControls.LAYER_SHORT[wanted])
+        self._display_hint(ArturiaInputControls.LAYER_SHORT[wanted] + ' focused', 'Press Prev',
                            transient=True)
+        if getattr(config, 'LAYER_FOCUS_FLASH', True):
+            flash_ms = int(getattr(config, 'LAYER_FOCUS_FLASH_MS', 0))
+            self._layer_capture = (now + flash_ms if flash_ms > 0 else 0, wanted)
+            self._flash_on = False
+            self._flash_next_ms = 0
 
     def _process_sliders_track_volume(self, slider_index, value):
         track_index = (self._current_index_mixer * 8 + slider_index) + 1

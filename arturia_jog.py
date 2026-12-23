@@ -1,3 +1,7 @@
+# CHANGELOG
+# 2026-12-23  (v1.1.3-20) The patch name on the LCD is read JOG_NAME_DELAY_MS after the step (and once more later), not
+#             straight after it: FLEX (and other slow plugins) update their name after the call returns, so the LCD
+#             showed the previous patch (offset -1).
 """Jog behaviour inside a plugin window.
 
 PATCH mode (default): the jog steps through the plugin's patches.
@@ -19,6 +23,7 @@ The one that worked is reported on the console as a ready-to-paste "patch_nav" v
 """
 import re
 import time
+from typing import Any, Dict, Optional
 
 import channels
 import midi
@@ -37,6 +42,7 @@ MISS_LIMIT = 2
 PARAM_NAME_RE = re.compile(r'^\s*(program|prog|preset|patch|bank|sound|instrument|patch\s*select|preset\s*select)\b', re.I)
 PROBE_DELAY_MS = 1200     # big plugins load a patch slowly; judge the step only after this
 FP_MAX = 200
+NAME_RECHECK_MS = 500     # read the patch name a second time this long after the first read
 
 
 class PluginJog:
@@ -54,6 +60,7 @@ class PluginJog:
         self._verified = set()  # plugins where an FL preset step was seen to change parameters
         self._misses = {}
         self._probe = None
+        self._name_job: Optional[Dict[str, Any]] = None   # delayed patch-name read (v1.1.3-20)
         self._last_act_ms = 0
         self._prog_param = {}   # plugin -> param index or None
         self._pc_prog = {}      # plugin -> last Program Change number sent
@@ -284,8 +291,33 @@ class PluginJog:
             if self._probe is None or self._probe['key'] != (ch, name):
                 self._probe = {'key': (ch, name), 'before': before}
             self._probe['due'] = time.monotonic() * 1000 + PROBE_DELAY_MS
-        self._display('Patch ' + ('>' if delta > 0 else '<'), self._preset_name(ch)[:8])
+        self._show_patch_name(ch, '>' if delta > 0 else '<')
         return True
+
+    def _show_patch_name(self, ch, arrow):
+        """v1.1.3-20: the plugin updates its preset name after the step call returns, so reading it at once
+        shows the PREVIOUS patch. Show a placeholder now, then the real name after JOG_NAME_DELAY_MS."""
+        delay = int(getattr(config, 'JOG_NAME_DELAY_MS', 150))
+        if delay <= 0:
+            self._display('Patch ' + arrow, self._preset_name(ch)[:8])
+            return
+        self._display('Patch ' + arrow, '...')
+        self._name_job = {'ch': ch, 'arrow': arrow, 'due': time.monotonic() * 1000 + delay,
+                          'recheck': True, 'shown': ''}
+
+    def _service_name_job(self, now_ms):
+        job = self._name_job
+        if not job or now_ms < job['due']:
+            return
+        name = self._preset_name(job['ch'])[:8]
+        if name and name != job['shown']:
+            job['shown'] = name
+            self._display('Patch ' + job['arrow'], name)
+        if job['recheck']:
+            job['recheck'] = False
+            job['due'] = now_ms + NAME_RECHECK_MS
+        else:
+            self._name_job = None
 
     # ---- param strategy: a program/preset parameter stepped through its discrete values
     def _find_prog_param(self, ch, name):
@@ -375,6 +407,7 @@ class PluginJog:
 
     def _idle(self, now_ms):
         """Confirms (or refutes) that FL's preset stepping really changed the plugin."""
+        self._service_name_job(now_ms)
         timeout = float(getattr(config, 'JOG_PARAM_TIMEOUT_S', 8)) * 1000
         if self.mode == PARAM and timeout > 0 and now_ms - self._last_act_ms > timeout:
             self.exit_param_mode()
