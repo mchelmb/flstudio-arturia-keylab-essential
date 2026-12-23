@@ -1,11 +1,21 @@
+# CHANGELOG
+# 2026-12-23  (v1.1.3-22) RecordCountIn: the Record button blinks once per beat during the count-in before recording and
+#             stays lit while recording (visual metronome + lead-in cue). RECORD_COUNTIN_FLASH, RECORD_LEADIN_BARS,
+#             RECORD_BEATS_PER_BAR; [Rec] console lines trace every state change.
 from arturia_leds import ArturiaLights
 
 import arturia_leds
 
+import time
+
 import channels
 import config
+import mixer
 import playlist
+import transport
 import ui
+
+from debug import log
 
 
 class VisualMetronome:
@@ -76,3 +86,83 @@ class VisualMetronome:
                     ArturiaLights.ID_TRANSPORTS_REWIND: ArturiaLights.AsOnOffByte(two_step),
                     ArturiaLights.ID_TRANSPORTS_FORWARD: ArturiaLights.AsOnOffByte(not two_step),
                 })
+
+
+class RecordCountIn:
+    """Record button as a count-in cue. ARMED = record pressed, not playing (lit, as before). When playback starts and FL
+    counts in (precount on) the button blinks once per beat for RECORD_LEADIN_BARS x RECORD_BEATS_PER_BAR beats at the
+    current tempo, then stays lit while recording. Pure timing from the tempo; FL exposes no count-in length."""
+    IDLE, ARMED, COUNTIN, RECORDING = 0, 1, 2, 3
+    NAMES = ('idle', 'armed', 'count-in', 'recording')
+
+    def __init__(self, lights):
+        self._lights = lights
+        self._state = RecordCountIn.IDLE
+        self._t0 = 0.0
+        self._beat_ms = 500.0
+        self._total_beats = 4
+        self._led = False       # LED value while counting in
+        self._last_sent = None
+
+    def _to(self, state, why):
+        log('Rec', '%s -> %s (%s) rec=%s playing=%s precount=%s' % (
+            RecordCountIn.NAMES[self._state], RecordCountIn.NAMES[state], why,
+            transport.isRecording(), transport.isPlaying(), ui.isPrecountEnabled()))
+        self._state = state
+        self._last_sent = None
+
+    def _set_led(self, on):
+        if on != self._last_sent:
+            self._last_sent = on
+            self._lights.SetLights({ArturiaLights.ID_TRANSPORTS_RECORD: ArturiaLights.AsOnOffByte(on)})
+
+    def LedValue(self):
+        """Value for the Record LED when FL syncs the LEDs (so the sync does not undo the blink)."""
+        if self._state == RecordCountIn.COUNTIN:
+            return ArturiaLights.AsOnOffByte(self._led)
+        return ArturiaLights.AsOnOffByte(transport.isRecording())
+
+    def _begin(self, now_ms, why):
+        if not ui.isPrecountEnabled():
+            self._to(RecordCountIn.RECORDING, why + ', no precount')
+            return
+        bpm = float(mixer.getCurrentTempo())
+        if bpm > 1000:
+            bpm /= 1000.0
+        self._beat_ms = 60000.0 / max(bpm, 20.0)
+        self._total_beats = max(1, int(getattr(config, 'RECORD_LEADIN_BARS', 1)) * int(getattr(config, 'RECORD_BEATS_PER_BAR', 4)))
+        self._t0 = now_ms
+        self._to(RecordCountIn.COUNTIN, '%s: %d beats at %.1f bpm' % (why, self._total_beats, 60000.0 / self._beat_ms))
+
+    def OnBeat(self, value):
+        """OnUpdateBeatIndicator: the first beat after arming starts the count-in even if isPlaying() lags."""
+        if (getattr(config, 'RECORD_COUNTIN_FLASH', True) and self._state == RecordCountIn.ARMED
+                and value in (1, 2) and transport.isRecording()):
+            self._begin(time.monotonic() * 1000, 'beat callback')
+
+    def Idle(self, now_ms):
+        if not getattr(config, 'RECORD_COUNTIN_FLASH', True):
+            self._state = RecordCountIn.IDLE
+            return
+        if not transport.isRecording():
+            if self._state != RecordCountIn.IDLE:
+                self._to(RecordCountIn.IDLE, 'record off')
+                self._lights.SetLights({ArturiaLights.ID_TRANSPORTS_RECORD: ArturiaLights.LED_OFF})
+            return
+        playing = transport.isPlaying()
+        if self._state == RecordCountIn.IDLE:
+            self._to(RecordCountIn.RECORDING if playing else RecordCountIn.ARMED, 'record on')
+        elif self._state == RecordCountIn.ARMED and playing:
+            self._begin(now_ms, 'playback started')
+        elif self._state == RecordCountIn.RECORDING and not playing:
+            self._to(RecordCountIn.ARMED, 'playback stopped, still armed')
+        if self._state == RecordCountIn.COUNTIN:
+            beats = (now_ms - self._t0) / self._beat_ms
+            if beats >= self._total_beats:
+                self._to(RecordCountIn.RECORDING, 'count-in done')
+                self._set_led(True)
+            else:
+                self._led = (beats - int(beats)) < 0.5       # lit for the first half of every beat
+                self._set_led(self._led)
+        elif self._state in (RecordCountIn.ARMED, RecordCountIn.RECORDING):
+            self._set_led(True)

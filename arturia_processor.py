@@ -1,4 +1,5 @@
 # CHANGELOG
+# 2026-12-23  (v1.1.3-22) OnIdle drives RecordCountIn (record-button count-in cue).
 # 2026-12-23  (v1.1.3-21) While focus is lost (hint + blinking Prev): short Prev switches to the suggested layer, Next dismisses.
 # 2026-12-22  (v1.1.3-19) OnIdle calls encoders().TickLayerHint() so the queued focus hint is shown after its delay.
 # 2026-12-21  (v1.1.3-17) _poll_focused_window tells the encoders about a focus change (LCD layer hint only).
@@ -742,6 +743,10 @@ class ArturiaMidiProcessor:
             self._last_idle_ms = time.monotonic() * 1000
 
         self._jog.idle(now_ms)
+        try:   # v1.1.3-22: record button blinks during the count-in, lit while recording
+            self._controller.record_cue().Idle(now_ms)
+        except Exception as exc:
+            debug.log('Rec', 'count-in cue failed: %s' % repr(exc))
         if now_ms - getattr(self, '_status_tick_ms', 0) >= 200:
             self._status_tick_ms = now_ms
             self._status.tick()

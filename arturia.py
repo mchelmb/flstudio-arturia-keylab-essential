@@ -1,3 +1,5 @@
+# CHANGELOG
+# 2026-12-23  (v1.1.3-22) Record LED sync goes through RecordCountIn.LedValue(); record_cue() accessor.
 import arrangement
 import arturia_leds
 import arturia_midi
@@ -12,7 +14,7 @@ import ui
 from arturia_display import ArturiaDisplay
 from arturia_encoders import ArturiaInputControls
 from arturia_leds import ArturiaLights
-from arturia_metronome import VisualMetronome
+from arturia_metronome import RecordCountIn, VisualMetronome
 from arturia_pages import ArturiaPagedDisplay
 from arturia_scheduler import Scheduler
 import arturia_status
@@ -32,6 +34,7 @@ class ArturiaController:
         self._paged_display = ArturiaPagedDisplay(self._display, self._scheduler)
         self._lights = ArturiaLights()
         self._metronome = VisualMetronome(self._lights)
+        self._record_cue = RecordCountIn(self._lights)
         self._encoders = ArturiaInputControls(self._paged_display, self._lights)
         self._last_send = 0
         self._send_interscript_idle = True
@@ -49,6 +52,9 @@ class ArturiaController:
     def metronome(self):
         return self._metronome
 
+    def record_cue(self):
+        return self._record_cue
+
     def paged_display(self):
         return self._paged_display
 
@@ -63,7 +69,7 @@ class ArturiaController:
         # Update buttons
         if flags & midi.HW_Dirty_LEDs:
             led_map = {
-                ArturiaLights.ID_TRANSPORTS_RECORD: ArturiaLights.AsOnOffByte(transport.isRecording()),
+                ArturiaLights.ID_TRANSPORTS_RECORD: self._record_cue.LedValue(),
                 ArturiaLights.ID_TRANSPORTS_LOOP: ArturiaLights.AsOnOffByte(ui.isLoopRecEnabled()),
                 ArturiaLights.ID_GLOBAL_METRO: ArturiaLights.AsOnOffByte(ui.isMetronomeEnabled()),
                 ArturiaLights.ID_GLOBAL_SAVE: ArturiaLights.AsOnOffByte(transport.getLoopMode() == 1),

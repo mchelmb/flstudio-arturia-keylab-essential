@@ -34,6 +34,9 @@ reload unless the setting is described as project-persisted.
   (keyboard or mouse). `LAYER_FOCUS_FLASH_MS` > 0 also stops it after that long. Outside this state Prev and Next are unchanged.
 - `JOG_NAME_DELAY_MS` (150): the patch name is read this long after a jog step (then once more 500 ms later), because FLEX and
   other slow plugins update it after the call returns; 0 restores the immediate read.
+- `RECORD_COUNTIN_FLASH` (True) / `RECORD_LEADIN_BARS` (1) / `RECORD_BEATS_PER_BAR` (4): after Record is armed and Play pressed with the
+  precount on, the Record button blinks once per beat for bars x beats at the current tempo (a visual metronome and lead-in cue), then
+  stays lit while recording. Set the bars/beats to match FL's count-in; FL does not expose them. `[Rec]` console lines trace each state.
 - `LAYER_FOCUS_HINT_DELAY_MS` (400): the hint appears this long after the focus change, so auto-mapper hints do not overwrite it.
 - `MAX_MIXER_VOLUME`: mixer volume ceiling as a percentage. Values above 100 can overdrive levels.
 - `PLUGIN_FORWARDING_MIDI_IN_PORT`: MIDI input port used for generic plugin CC forwarding.

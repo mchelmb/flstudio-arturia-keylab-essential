@@ -1,3 +1,5 @@
+# CHANGELOG
+# 2026-12-23  (v1.1.3-22) OnUpdateBeatIndicator also feeds RecordCountIn.
 # name=Arturia Keylab mkII DAW (MIDIIN2/MIDIOUT2) NAV
 # url=https://github.com/rjuang/flstudio-arturia-keylab-mk2
 # receiveFrom=Arturia Keylab mkII (MIDI) NAV
@@ -80,3 +82,4 @@ def OnRefresh(flags):
 
 def OnUpdateBeatIndicator(value):
     _controller.metronome().ProcessBeat(value)
+    _controller.record_cue().OnBeat(value)   # v1.1.3-22

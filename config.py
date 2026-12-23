@@ -1,4 +1,5 @@
 # CHANGELOG
+# 2026-12-23  (v1.1.3-22) RECORD_COUNTIN_FLASH, RECORD_LEADIN_BARS, RECORD_BEATS_PER_BAR.
 # 2026-12-23  (v1.1.3-21) LAYER_FOCUS_FLASH, LAYER_FOCUS_FLASH_MS, LAYER_FLASH_PERIOD_MS.
 # 2026-12-23  (v1.1.3-20) JOG_NAME_DELAY_MS.
 # 2026-12-22  (v1.1.3-19) LAYER_FOCUS_HINT_DELAY_MS.
@@ -58,7 +59,13 @@ JOG_NAME_DELAY_MS = 150
 LAYER_FOCUS_FLASH = True
 LAYER_FOCUS_FLASH_MS = 0         # 0 = blink until resolved; > 0 = also stop after this many ms
 LAYER_FLASH_PERIOD_MS = 300
-LAYER_FOCUS_HINT_DELAY_MS = 400   # shown this long after the focus change, so other hints cannot overwrite it
+LAYER_FOCUS_HINT_DELAY_MS = 400
+
+# Record button as a count-in cue: blinks once per beat during the count-in (RECORD_LEADIN_BARS x RECORD_BEATS_PER_BAR beats at
+# the current tempo), then stays lit while recording. FL does not expose the count-in length or the time signature.
+RECORD_COUNTIN_FLASH = True
+RECORD_LEADIN_BARS = 1
+RECORD_BEATS_PER_BAR = 4   # shown this long after the focus change, so other hints cannot overwrite it
 
 # If True, changes to the controls also update the FL hint panel when appropriate Useful if you can't visually see the
 # display on keyboard and need feedback from FL Studio (i.e. plugin active but UI hidden).

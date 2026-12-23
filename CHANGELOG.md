@@ -17,6 +17,8 @@ upstream change.
   `JOG_NAME_DELAY_MS` after the step and re-read once; the LCD shows `...` meanwhile.
 - Lost focus stays lost (patch 21): the hint reads `<Layer> focused / Press Prev` and the Prev LED blinks until Prev (switch) or Next (dismiss)
   is pressed, or focus returns to the current layer's window. Outside that state Prev and Next are untouched (nothing is re-mapped permanently).
+- Record count-in cue (patch 22): the Record button blinks once per beat during the count-in before recording (`RECORD_LEADIN_BARS` x
+  `RECORD_BEATS_PER_BAR` beats at the current tempo) and stays lit while recording (`RECORD_COUNTIN_FLASH`); `[Rec]` logs each state change.
 - `deploy.ps1` keeps a live `vst_default_maps.json` that differs from the repository copy; `-OverwriteMaps` replaces it after a backup (patch 18).
 
 ## V1.1.2 - 2026-12-04
