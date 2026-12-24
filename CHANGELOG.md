@@ -6,6 +6,8 @@ upstream change.
 
 ## V1.1.3 - unreleased
 
+- Record LED (patch 25): goes out reliably when record is off (it could stay lit after a dropped update).
+- Record LED (patch 24): stays lit from the end of the count-in until Stop; it could be left off after a dropped update.
 - FLEX patch LCD (patch 23): line 1 `VST1: FLEX> STR` (pack tag), line 2 scrolling `Patch > <full name>`; the name is read from the window
   caption / preset / channel (`JOG_NAME_SOURCE`) and polled until stable (`JOG_NAME_SETTLE_MS`), fixing the one-patch-behind lag.
 - Layer select (patch 17): Prev long-press cycles Plugin > Mixer > Channel Rack. Channel Rack layer: sliders

@@ -1,4 +1,8 @@
 # CHANGELOG
+# 2026-12-24  (v1.1.3-25) RecordCountIn: the Record LED is also re-sent while record is off, so a dropped "off" update
+#             can no longer leave it lit.
+# 2026-12-24  (v1.1.3-24) RecordCountIn: the Record LED is re-sent every LED_REFRESH_MS, so it stays lit while recording
+#             even if an update is dropped by the LED rate limit or overwritten.
 # 2026-12-23  (v1.1.3-22) RecordCountIn: the Record button blinks once per beat during the count-in before recording and
 #             stays lit while recording (visual metronome + lead-in cue). RECORD_COUNTIN_FLASH, RECORD_LEADIN_BARS,
 #             RECORD_BEATS_PER_BAR; [Rec] console lines trace every state change.
@@ -94,6 +98,7 @@ class RecordCountIn:
     current tempo, then stays lit while recording. Pure timing from the tempo; FL exposes no count-in length."""
     IDLE, ARMED, COUNTIN, RECORDING = 0, 1, 2, 3
     NAMES = ('idle', 'armed', 'count-in', 'recording')
+    LED_REFRESH_MS = 200
 
     def __init__(self, lights):
         self._lights = lights
@@ -103,6 +108,7 @@ class RecordCountIn:
         self._total_beats = 4
         self._led = False       # LED value while counting in
         self._last_sent = None
+        self._sent_ms = 0.0
 
     def _to(self, state, why):
         log('Rec', '%s -> %s (%s) rec=%s playing=%s precount=%s' % (
@@ -112,8 +118,10 @@ class RecordCountIn:
         self._last_sent = None
 
     def _set_led(self, on):
-        if on != self._last_sent:
+        now_ms = time.monotonic() * 1000
+        if on != self._last_sent or now_ms - self._sent_ms >= RecordCountIn.LED_REFRESH_MS:
             self._last_sent = on
+            self._sent_ms = now_ms
             self._lights.SetLights({ArturiaLights.ID_TRANSPORTS_RECORD: ArturiaLights.AsOnOffByte(on)})
 
     def LedValue(self):
@@ -147,7 +155,7 @@ class RecordCountIn:
         if not transport.isRecording():
             if self._state != RecordCountIn.IDLE:
                 self._to(RecordCountIn.IDLE, 'record off')
-                self._lights.SetLights({ArturiaLights.ID_TRANSPORTS_RECORD: ArturiaLights.LED_OFF})
+            self._set_led(False)
             return
         playing = transport.isPlaying()
         if self._state == RecordCountIn.IDLE:
