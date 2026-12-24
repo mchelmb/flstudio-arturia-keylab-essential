@@ -1,4 +1,8 @@
 # CHANGELOG
+# 2026-12-23  (v1.1.3-23) Patch name: read from the best source (JOG_NAME_SOURCE: window caption / preset / channel name) and
+#             polled until it has been stable for JOG_NAME_SETTLE_MS (FLEX keeps loading after the step), so the LCD no longer
+#             lags one patch behind. The full name scrolls on line 2 ('Patch > name') and the pack tag (STR) goes on line 1.
+#             [Name] console lines list every candidate for tuning.
 # 2026-12-23  (v1.1.3-20) The patch name on the LCD is read JOG_NAME_DELAY_MS after the step (and once more later), not
 #             straight after it: FLEX (and other slow plugins) update their name after the call returns, so the LCD
 #             showed the previous patch (offset -1).
@@ -42,7 +46,8 @@ MISS_LIMIT = 2
 PARAM_NAME_RE = re.compile(r'^\s*(program|prog|preset|patch|bank|sound|instrument|patch\s*select|preset\s*select)\b', re.I)
 PROBE_DELAY_MS = 1200     # big plugins load a patch slowly; judge the step only after this
 FP_MAX = 200
-NAME_RECHECK_MS = 500     # read the patch name a second time this long after the first read
+NAME_POLL_MS = 150        # v1.1.3-23: re-read the patch name this often after a step
+NAME_BASELINE_HOLD_MS = 700   # an unchanged name is not shown before this (it is probably still the previous patch)
 
 
 class PluginJog:
@@ -291,32 +296,70 @@ class PluginJog:
             if self._probe is None or self._probe['key'] != (ch, name):
                 self._probe = {'key': (ch, name), 'before': before}
             self._probe['due'] = time.monotonic() * 1000 + PROBE_DELAY_MS
-        self._show_patch_name(ch, '>' if delta > 0 else '<')
+        self._show_patch_name(ch, '>' if delta > 0 else '<', name)
         return True
 
-    def _show_patch_name(self, ch, arrow):
-        """v1.1.3-20: the plugin updates its preset name after the step call returns, so reading it at once
-        shows the PREVIOUS patch. Show a placeholder now, then the real name after JOG_NAME_DELAY_MS."""
-        delay = int(getattr(config, 'JOG_NAME_DELAY_MS', 150))
-        if delay <= 0:
-            self._display('Patch ' + arrow, self._preset_name(ch)[:8])
-            return
+    @staticmethod
+    def pack_of(name):
+        """'STR Violas Pizzicato' -> 'STR': a leading all-caps word of 2-5 letters followed by more words."""
+        parts = (name or '').split()
+        if len(parts) > 1 and 2 <= len(parts[0]) <= 5 and parts[0].isalpha() and parts[0].isupper():
+            return parts[0]
+        return ''
+
+    def _name_candidates(self, ch, plug):
+        """The patch name as seen by each source. Caption = FL window title minus a trailing ' (Master)' insert tag."""
+        cap = ''
+        try:
+            cap = re.sub(r'\s*\([^()]*\)\s*$', '', ui.getFocusedFormCaption() or '').strip()
+        except Exception:
+            pass
+        chan = ''
+        try:
+            chan = (channels.getChannelName(ch) or '').strip()
+        except Exception:
+            pass
+        return {'caption': cap, 'preset': (self._preset_name(ch) or '').strip(), 'channel': chan}
+
+    def _best_name(self, ch, plug, cands=None):
+        cands = cands or self._name_candidates(ch, plug)
+        src = str(getattr(config, 'JOG_NAME_SOURCE', 'auto'))
+        if src in cands:
+            return cands[src]
+        for key in ('caption', 'preset', 'channel'):
+            v = cands[key]
+            if v and v != plug:
+                return v
+        return ''
+
+    def _show_patch_name(self, ch, arrow, plug=''):
+        """v1.1.3-20/23: the plugin updates its preset name after the step call returns, so an immediate read shows the
+        PREVIOUS patch. Show a placeholder now, then poll until the name has been stable for JOG_NAME_SETTLE_MS."""
+        now = time.monotonic() * 1000
         self._display('Patch ' + arrow, '...')
-        self._name_job = {'ch': ch, 'arrow': arrow, 'due': time.monotonic() * 1000 + delay,
-                          'recheck': True, 'shown': ''}
+        self._name_job = {'ch': ch, 'arrow': arrow, 'plug': plug, 't0': now,
+                          'due': now + max(0, int(getattr(config, 'JOG_NAME_DELAY_MS', 150))),
+                          'base': self._best_name(ch, plug), 'last': None, 'stable': now, 'shown': ''}
 
     def _service_name_job(self, now_ms):
         job = self._name_job
         if not job or now_ms < job['due']:
             return
-        name = self._preset_name(job['ch'])[:8]
-        if name and name != job['shown']:
+        job['due'] = now_ms + NAME_POLL_MS
+        cands = self._name_candidates(job['ch'], job['plug'])
+        name = self._best_name(job['ch'], job['plug'], cands)
+        if name != job['last']:
+            job['last'] = name
+            job['stable'] = now_ms
+            debug.log('Name', 'caption=%r preset=%r channel=%r -> %r' % (
+                cands['caption'], cands['preset'], cands['channel'], name))
+        held = name == job['base'] and now_ms - job['t0'] < NAME_BASELINE_HOLD_MS
+        if name and not held and name != job['shown']:
             job['shown'] = name
-            self._display('Patch ' + job['arrow'], name)
-        if job['recheck']:
-            job['recheck'] = False
-            job['due'] = now_ms + NAME_RECHECK_MS
-        else:
+            self._display('Patch ' + job['arrow'], name[:16], True)   # flash (transient)
+            get_status().set_patch(self.pack_of(name), name)          # persistent: scrolling line 2 + pack on line 1
+        settle = int(getattr(config, 'JOG_NAME_SETTLE_MS', 1200))
+        if now_ms - job['stable'] >= settle and not held or now_ms - job['t0'] >= settle + 3000:
             self._name_job = None
 
     # ---- param strategy: a program/preset parameter stepped through its discrete values
