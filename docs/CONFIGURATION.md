@@ -34,6 +34,9 @@ reload unless the setting is described as project-persisted.
   (keyboard or mouse). `LAYER_FOCUS_FLASH_MS` > 0 also stops it after that long. Outside this state Prev and Next are unchanged.
 - `JOG_NAME_DELAY_MS` (150): the patch name is read this long after a jog step (then once more 500 ms later), because FLEX and
   other slow plugins update it after the call returns; 0 restores the immediate read.
+- `JOG_NAME_SOURCE` ('auto') / `JOG_NAME_SETTLE_MS` (1200): the patch name is taken from the window caption, then the preset name, then the
+  channel name (or force one) and re-read until unchanged for the settle time. `JOG_PATCH_PREFIX` ('Patch > '): line 2 scrolls the full
+  name after it; line 1 shows the pack tag, e.g. `VST1: FLEX> STR`. `[Name]` console lines list all three candidates.
 - `RECORD_COUNTIN_FLASH` (True) / `RECORD_LEADIN_BARS` (1) / `RECORD_BEATS_PER_BAR` (4): after Record is armed and Play pressed with the
   precount on, the Record button blinks once per beat for bars x beats at the current tempo (a visual metronome and lead-in cue), then
   stays lit while recording. Set the bars/beats to match FL's count-in; FL does not expose them. `[Rec]` console lines trace each state.

@@ -6,6 +6,8 @@ upstream change.
 
 ## V1.1.3 - unreleased
 
+- FLEX patch LCD (patch 23): line 1 `VST1: FLEX> STR` (pack tag), line 2 scrolling `Patch > <full name>`; the name is read from the window
+  caption / preset / channel (`JOG_NAME_SOURCE`) and polled until stable (`JOG_NAME_SETTLE_MS`), fixing the one-patch-behind lag.
 - Layer select (patch 17): Prev long-press cycles Plugin > Mixer > Channel Rack. Channel Rack layer: sliders
   1-8 = channel volume, knobs 1-8 = channel pan, Next/Prev = pages of 8, bank buttons select channels.
 - Soft-takeover on channel and plugin sliders (`LAYER_PICKUP_ALL`, `LAYER_PICKUP_TOLERANCE`); LCD shows LOCK.

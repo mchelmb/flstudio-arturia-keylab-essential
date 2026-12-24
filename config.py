@@ -1,4 +1,5 @@
 # CHANGELOG
+# 2026-12-23  (v1.1.3-23) JOG_NAME_SOURCE, JOG_NAME_SETTLE_MS, JOG_PATCH_PREFIX.
 # 2026-12-23  (v1.1.3-22) RECORD_COUNTIN_FLASH, RECORD_LEADIN_BARS, RECORD_BEATS_PER_BAR.
 # 2026-12-23  (v1.1.3-21) LAYER_FOCUS_FLASH, LAYER_FOCUS_FLASH_MS, LAYER_FLASH_PERIOD_MS.
 # 2026-12-23  (v1.1.3-20) JOG_NAME_DELAY_MS.
@@ -54,6 +55,12 @@ LAYER_PICKUP_TOLERANCE = 2      # 0-127 counts; 'close enough' counts as picked 
 LAYER_FOCUS_HINT = True
 # Patch name on the LCD is read this long after a jog step (plugins update it late; 0 = read at once, old behaviour).
 JOG_NAME_DELAY_MS = 150
+# Where the patch name comes from: 'auto' (window caption, then preset name, then channel name), or force 'caption' / 'preset' / 'channel'.
+# The name is polled until it has been unchanged for JOG_NAME_SETTLE_MS (slow plugins such as FLEX keep loading after the step).
+JOG_NAME_SOURCE = 'auto'
+JOG_NAME_SETTLE_MS = 1200
+# Line 2 of the LCD while a patch name is on show: prefix + the full name, scrolling. Line 1 gets '> PACK' (STR in 'STR Violas').
+JOG_PATCH_PREFIX = 'Patch > '
 # Lost focus stays lost: Prev blinks until Prev (switch to the suggested layer) or Next (dismiss) is pressed, or focus returns
 # to the current layer's window. Outside that state Prev and Next keep their normal function.
 LAYER_FOCUS_FLASH = True
