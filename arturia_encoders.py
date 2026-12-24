@@ -1,4 +1,5 @@
 # CHANGELOG
+# 2026-12-24  (v1.1.3-27) Built-in maps are kept out of the auto-mapper by original plugin name; [Map] console line.
 # 2026-12-23  (v1.1.3-21) Lost focus stays lost: when the focused window suggests another layer the hint shows and Prev blinks
 #             until Prev (switch) or Next (dismiss) is pressed, or focus returns to the current layer's window; a short Prev
 #             press in that state switches to the suggested layer (TryLayerCapture). Outside it Prev/Next are untouched.
@@ -28,7 +29,7 @@ from arturia_status import get_instance as get_status
 import config
 from arturia_display import ArturiaDisplay
 from arturia_leds import ArturiaLights
-from debug import log
+from debug import log, status as debug_status
 
 SCRIPT_VERSION = general.getVersion()
 
@@ -530,6 +531,18 @@ class ArturiaInputControls:
         event.status = status
         event.handled = False
 
+    def _trace_map(self, plugin_name):
+        """One console line whenever the plugin or bank behind the knobs changes: which map is in use."""
+        name = arturia_native_plugins.resolve_name(plugin_name)
+        bank = self._current_index_plugin
+        key = (plugin_name, name, bank)
+        if key == getattr(self, '_map_trace_key', None):
+            return
+        self._map_trace_key = key
+        builtin = bank == 0 and arturia_native_plugins.is_native_plugin(name)
+        debug_status('Map', 'focused=%r lookup=%r bank=%d -> %s' % (
+            plugin_name, name, bank + 1, 'built-in' if builtin else 'auto'))
+
     def _maybe_dump_unmapped_plugin(self, plugin_name):
         """If config.DEBUG_DUMP_UNMAPPED_PLUGIN_PARAMS is enabled, print the
         full parameter list of a not-yet-mapped focused plugin to FL's script
@@ -568,7 +581,7 @@ class ArturiaInputControls:
         if not plugin_name:
             log('AutoMapper', 'No focused plugin name (channel %d)' % channel_number)
             return
-        if plugin_name in config.AUTO_MAP_EXCLUDED_PLUGINS:
+        if arturia_native_plugins.resolve_name(plugin_name) in config.AUTO_MAP_EXCLUDED_PLUGINS:
             log('AutoMapper', '%s is in AUTO_MAP_EXCLUDED_PLUGINS - skipped' % plugin_name)
             return
         mapper = arturia_auto_mapper.get_instance()
@@ -601,6 +614,7 @@ class ArturiaInputControls:
             self._maybe_dump_unmapped_plugin(plugin_name)
             param_index = arturia_auto_mapper.get_instance().GetSliderParam(
                 channels.channelNumber(), index, self._current_index_plugin)
+        self._trace_map(plugin_name)
         log('NativeSlider', 'bank=%d idx=%d plugin=%s -> param=%s' % (
             self._current_index_plugin, index, plugin_name, param_index))
         if param_index is None or param_index < 0:
@@ -700,6 +714,7 @@ class ArturiaInputControls:
             self._maybe_dump_unmapped_plugin(plugin_name)
             param_index = arturia_auto_mapper.get_instance().GetKnobParam(
                 channels.channelNumber(), index, self._current_index_plugin)
+        self._trace_map(plugin_name)
         log('NativeKnob', 'bank=%d idx=%d plugin=%s -> param=%s' % (
             self._current_index_plugin, index, plugin_name, param_index))
         if param_index is None or param_index < 0:

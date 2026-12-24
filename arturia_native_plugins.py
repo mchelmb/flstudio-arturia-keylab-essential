@@ -1,3 +1,5 @@
+# CHANGELOG
+# 2026-12-24  (v1.1.3-27) resolve_name(): built-in maps also match on the channel's original plugin name.
 # Ported from Image-Line's official KeyLab Essential integration script
 # (KeyLabEssPlugin.py, credited to Fares MEZDOUR), which itself builds on
 # Ray Juang's MIT-licensed MidiEventDispatcher.
@@ -148,6 +150,24 @@ def is_native_plugin(plugin_name):
     return plugin_name in NATIVE_PARAM_MAPS or plugin_name in VST_PARAM_MAPS
 
 
+def resolve_name(focused):
+    """The name to look a plugin up by. If the focused name has no built-in map but the selected channel's ORIGINAL
+    plugin name (not the user/preset name) has one, use that. Effect windows are left alone."""
+    if focused in NATIVE_PARAM_MAPS or focused in VST_PARAM_MAPS:
+        return focused
+    try:
+        import channels
+        import midi
+        import plugins
+        import ui
+        if ui.getFocused(getattr(midi, 'widPluginEffect', 6)):
+            return focused
+        original = plugins.getPluginName(channels.channelNumber(), -1, False)
+    except Exception:
+        return focused
+    return original if original in NATIVE_PARAM_MAPS else focused
+
+
 def get_param_index(plugin_name, control_key):
     """Return the mapped parameter index for a recognized plugin/control.
 
@@ -160,6 +180,7 @@ def get_param_index(plugin_name, control_key):
       -1    -> plugin is recognized, but this control has no mapping for it.
       int   -> the parameter index to write with plugins.setParamValue().
     """
+    plugin_name = resolve_name(plugin_name)
     param_map = NATIVE_PARAM_MAPS.get(plugin_name)
     if param_map is None:
         param_map = VST_PARAM_MAPS.get(plugin_name)

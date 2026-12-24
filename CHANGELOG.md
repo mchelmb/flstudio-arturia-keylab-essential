@@ -6,6 +6,8 @@ upstream change.
 
 ## V1.1.3 - unreleased
 
+- FLEX (patch 27): built-in knob/slider map matched by original plugin name; quicker patch name on the LCD.
+- Tempo (patch 26): hold Metro + jog (1 BPM) or << >> (10 BPM).
 - Record LED (patch 25): goes out reliably when record is off (it could stay lit after a dropped update).
 - Record LED (patch 24): stays lit from the end of the count-in until Stop; it could be left off after a dropped update.
 - FLEX patch LCD (patch 23): line 1 `VST1: FLEX> STR` (pack tag), line 2 scrolling `Patch > <full name>`; the name is read from the window

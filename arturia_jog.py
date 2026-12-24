@@ -1,4 +1,6 @@
 # CHANGELOG
+# 2026-12-24  (v1.1.3-27) Patch name shows as soon as it differs from the name before the step (was compared with a read
+#             taken after it, which held a new name back); [Name] line reports how long it took.
 # 2026-12-23  (v1.1.3-23) Patch name: read from the best source (JOG_NAME_SOURCE: window caption / preset / channel name) and
 #             polled until it has been stable for JOG_NAME_SETTLE_MS (FLEX keeps loading after the step), so the LCD no longer
 #             lags one patch behind. The full name scrolls on line 2 ('Patch > name') and the pack tag (STR) goes on line 1.
@@ -46,7 +48,7 @@ MISS_LIMIT = 2
 PARAM_NAME_RE = re.compile(r'^\s*(program|prog|preset|patch|bank|sound|instrument|patch\s*select|preset\s*select)\b', re.I)
 PROBE_DELAY_MS = 1200     # big plugins load a patch slowly; judge the step only after this
 FP_MAX = 200
-NAME_POLL_MS = 150        # v1.1.3-23: re-read the patch name this often after a step
+NAME_POLL_MS = 100        # v1.1.3-23: re-read the patch name this often after a step
 NAME_BASELINE_HOLD_MS = 700   # an unchanged name is not shown before this (it is probably still the previous patch)
 
 
@@ -281,6 +283,7 @@ class PluginJog:
             self._display('Patch n/a', 'Use arrows', True)
             return True
         before = (self._fingerprint(ch), self._preset_name(ch)) if name not in self._verified else None
+        previous = self._best_name(ch, name)   # read BEFORE the step: any different name is the new patch
         try:
             if mode == 'keys':
                 if not (self._keys and self._keys(delta)):
@@ -296,7 +299,7 @@ class PluginJog:
             if self._probe is None or self._probe['key'] != (ch, name):
                 self._probe = {'key': (ch, name), 'before': before}
             self._probe['due'] = time.monotonic() * 1000 + PROBE_DELAY_MS
-        self._show_patch_name(ch, '>' if delta > 0 else '<', name)
+        self._show_patch_name(ch, '>' if delta > 0 else '<', name, previous)
         return True
 
     @staticmethod
@@ -332,14 +335,14 @@ class PluginJog:
                 return v
         return ''
 
-    def _show_patch_name(self, ch, arrow, plug=''):
+    def _show_patch_name(self, ch, arrow, plug='', previous=''):
         """v1.1.3-20/23: the plugin updates its preset name after the step call returns, so an immediate read shows the
         PREVIOUS patch. Show a placeholder now, then poll until the name has been stable for JOG_NAME_SETTLE_MS."""
         now = time.monotonic() * 1000
         self._display('Patch ' + arrow, '...')
         self._name_job = {'ch': ch, 'arrow': arrow, 'plug': plug, 't0': now,
                           'due': now + max(0, int(getattr(config, 'JOG_NAME_DELAY_MS', 150))),
-                          'base': self._best_name(ch, plug), 'last': None, 'stable': now, 'shown': ''}
+                          'base': previous, 'last': None, 'stable': now, 'shown': ''}
 
     def _service_name_job(self, now_ms):
         job = self._name_job
@@ -356,6 +359,7 @@ class PluginJog:
         held = name == job['base'] and now_ms - job['t0'] < NAME_BASELINE_HOLD_MS
         if name and not held and name != job['shown']:
             job['shown'] = name
+            debug.status('Name', '%r after %d ms' % (name, now_ms - job['t0']))
             self._display('Patch ' + job['arrow'], name[:16], True)   # flash (transient)
             get_status().set_patch(self.pack_of(name), name)          # persistent: scrolling line 2 + pack on line 1
         settle = int(getattr(config, 'JOG_NAME_SETTLE_MS', 1200))

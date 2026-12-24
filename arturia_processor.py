@@ -1,4 +1,6 @@
 # CHANGELOG
+# 2026-12-24  (v1.1.3-26) Hold Metro + jog / << >> changes the tempo; a Metro tap (released unused) still toggles the
+#             metronome, now on release.
 # 2026-12-23  (v1.1.3-22) OnIdle drives RecordCountIn (record-button count-in cue).
 # 2026-12-23  (v1.1.3-21) While focus is lost (hint + blinking Prev): short Prev switches to the suggested layer, Next dismisses.
 # 2026-12-22  (v1.1.3-19) OnIdle calls encoders().TickLayerHint() so the queued focus hint is shown after its delay.
@@ -116,6 +118,9 @@ class ArturiaMidiProcessor:
         self._menu_stamp_ms = 0
         self._menu_accum = 0
         self._locked_mode = 0
+        self._metro_held = False          # Metro is down: jog and << >> change the tempo
+        self._metro_used = False          # tempo changed during this hold: do not toggle the metronome
+        self._metro_eaten: set[int] = set()   # << >> presses taken for tempo; their releases are swallowed too
         self._random = _random.Random()
         self._mixer_plugins_visible = False
         self._mixer_plugins_last_track = 0
@@ -153,7 +158,7 @@ class ArturiaMidiProcessor:
             .SetHandler(80, self.OnGlobalSave)
             .SetHandler(87, self.OnGlobalIn, ignore_release)
             .SetHandler(88, self.OnGlobalOut, ignore_release)
-            .SetHandler(89, self.OnGlobalMetro, ignore_release)
+            .SetHandler(89, self.OnGlobalMetro)
             .SetHandler(81, self.OnGlobalUndo)
 
             .SetHandlerForKeys(range(8, 16), self.OnTrackSolo, ignore_release)
@@ -691,6 +696,7 @@ class ArturiaMidiProcessor:
         self._exit_window_modes('Resynced')
         self._button_mode = 0
         self._locked_mode = 0
+        self._metro_held = False
         scheduler = self._controller.scheduler()
         for task in self._long_press_tasks.values():
             scheduler.CancelTask(task)
@@ -963,6 +969,9 @@ class ArturiaMidiProcessor:
     def OnNavigationKnobTurned(self, event):
         delta = self._get_knob_delta(event)
         debug.log('OnNavigationKnob', 'Delta = %d' % delta, event=event)
+        if self._metro_held:
+            self._nudge_tempo(delta * float(getattr(config, 'METRO_TEMPO_JOG_STEP', 1.0)))
+            return
         if self._window_nav_turn(delta):
             return
         if not self._window_nav_mode and not self._window_select_mode:
@@ -998,8 +1007,33 @@ class ArturiaMidiProcessor:
         elif self._button_mode == 0:
             self._controller.encoders().ProcessKnobInput(event, idx, delta)
 
+    def _nudge_tempo(self, change):
+        """Changes the project tempo by `change` BPM (Metro held)."""
+        self._metro_used = True
+        bpm = float(mixer.getCurrentTempo())
+        if bpm > 1000:      # FL reports BPM x 1000
+            bpm /= 1000.0
+        bpm = min(522.0, max(10.0, bpm + change))
+        general.processRECEvent(midi.REC_Tempo, int(round(bpm * 1000)), midi.REC_Control | midi.REC_UpdateControl)
+        self._display_hint('Tempo', '%.1f BPM' % bpm)
+
+    def _metro_skip(self, event, direction):
+        """<< >> while Metro is held. Returns True when the event was used for tempo."""
+        if self._is_pressed(event):
+            if not self._metro_held:
+                return False
+            self._metro_eaten.add(event.controlNum)
+            self._nudge_tempo(direction * float(getattr(config, 'METRO_TEMPO_SKIP_STEP', 10.0)))
+            return True
+        if event.controlNum in self._metro_eaten:
+            self._metro_eaten.discard(event.controlNum)
+            return True
+        return False
+
     def OnTransportsBack(self, event):
         debug.log('OnTransportsBack', 'Dispatched', event=event)
+        if self._metro_skip(event, -1):
+            return
         if self._is_pressed(event):
             transport.continuousMove(-1, SS_START)
             self._controller.paged_display().SetActivePage('Time Marker')
@@ -1009,6 +1043,8 @@ class ArturiaMidiProcessor:
 
     def OnTransportsForward(self, event):
         debug.log('OnTransportsForward', 'Dispatched', event=event)
+        if self._metro_skip(event, 1):
+            return
         if self._is_pressed(event):
             transport.continuousMove(1, SS_START)
             self._controller.paged_display().SetActivePage('Time Marker')
@@ -1124,7 +1160,18 @@ class ArturiaMidiProcessor:
 
     def OnGlobalMetro(self, event):
         debug.log('OnGlobalMetro', 'Dispatched', event=event)
-        transport.globalTransport(midi.FPT_Metronome, midi.FPT_Metronome, event.pmeFlags)
+        if not getattr(config, 'METRO_TEMPO_MODIFIER', True):
+            if self._is_pressed(event):
+                transport.globalTransport(midi.FPT_Metronome, midi.FPT_Metronome, event.pmeFlags)
+            return
+        if self._is_pressed(event):
+            self._metro_held = True
+            self._metro_used = False
+            return
+        tapped = self._metro_held and not self._metro_used
+        self._metro_held = False
+        if tapped:
+            transport.globalTransport(midi.FPT_Metronome, midi.FPT_Metronome, event.pmeFlags)
 
     def OnGlobalUndo(self, event):
         debug.log('OnGlobalUndo', 'Dispatched', event=event)

@@ -1,4 +1,5 @@
 # CHANGELOG
+# 2026-12-24  (v1.1.3-26) METRO_TEMPO_MODIFIER, METRO_TEMPO_JOG_STEP, METRO_TEMPO_SKIP_STEP.
 # 2026-12-23  (v1.1.3-23) JOG_NAME_SOURCE, JOG_NAME_SETTLE_MS, JOG_PATCH_PREFIX.
 # 2026-12-23  (v1.1.3-22) RECORD_COUNTIN_FLASH, RECORD_LEADIN_BARS, RECORD_BEATS_PER_BAR.
 # 2026-12-23  (v1.1.3-21) LAYER_FOCUS_FLASH, LAYER_FOCUS_FLASH_MS, LAYER_FLASH_PERIOD_MS.
@@ -73,6 +74,11 @@ LAYER_FOCUS_HINT_DELAY_MS = 400   # shown this long after the focus change, so o
 RECORD_COUNTIN_FLASH = True
 RECORD_LEADIN_BARS = 1
 RECORD_BEATS_PER_BAR = 4
+
+# Hold Metro and turn the jog, or press << >>, to change the tempo (steps in BPM). A Metro tap still toggles the metronome.
+METRO_TEMPO_MODIFIER = True
+METRO_TEMPO_JOG_STEP = 1.0
+METRO_TEMPO_SKIP_STEP = 10.0
 
 # If True, changes to the controls also update the FL hint panel when appropriate Useful if you can't visually see the
 # display on keyboard and need feedback from FL Studio (i.e. plugin active but UI hidden).
