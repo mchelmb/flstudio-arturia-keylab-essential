@@ -6,6 +6,7 @@ upstream change.
 
 ## V1.1.3 - unreleased
 
+- LCD patch name (patch 28): no more icon characters or '(Master)' after the name.
 - FLEX (patch 27): built-in knob/slider map matched by original plugin name; quicker patch name on the LCD.
 - Tempo (patch 26): hold Metro + jog (1 BPM) or << >> (10 BPM).
 - Record LED (patch 25): goes out reliably when record is off (it could stay lit after a dropped update).

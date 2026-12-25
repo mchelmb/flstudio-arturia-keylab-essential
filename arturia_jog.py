@@ -1,4 +1,5 @@
 # CHANGELOG
+# 2026-12-25  (v1.1.3-28) Window caption: icon glyphs are removed first, so the ' (Master)' tag is stripped too.
 # 2026-12-24  (v1.1.3-27) Patch name shows as soon as it differs from the name before the step (was compared with a read
 #             taken after it, which held a new name back); [Name] line reports how long it took.
 # 2026-12-23  (v1.1.3-23) Patch name: read from the best source (JOG_NAME_SOURCE: window caption / preset / channel name) and
@@ -314,7 +315,8 @@ class PluginJog:
         """The patch name as seen by each source. Caption = FL window title minus a trailing ' (Master)' insert tag."""
         cap = ''
         try:
-            cap = re.sub(r'\s*\([^()]*\)\s*$', '', ui.getFocusedFormCaption() or '').strip()
+            cap = re.sub(r'[\ue000-\uf8ff]', '', ui.getFocusedFormCaption() or '').strip()   # icon glyphs
+            cap = re.sub(r'\s*\([^()]*\)$', '', cap).strip()
         except Exception:
             pass
         chan = ''
