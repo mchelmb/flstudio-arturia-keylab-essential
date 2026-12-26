@@ -1,4 +1,6 @@
 # CHANGELOG
+# 2026-12-26  (v1.1.3-31) FLEX pack edge: if a jog click leaves the name unchanged (the list's blank and heading rows),
+#             the step is repeated, up to JOG_SKIP_BLANK_ROWS times.
 # 2026-12-25  (v1.1.3-28) Window caption: icon glyphs are removed first, so the ' (Master)' tag is stripped too.
 # 2026-12-24  (v1.1.3-27) Patch name shows as soon as it differs from the name before the step (was compared with a read
 #             taken after it, which held a new name back); [Name] line reports how long it took.
@@ -49,6 +51,7 @@ MISS_LIMIT = 2
 PARAM_NAME_RE = re.compile(r'^\s*(program|prog|preset|patch|bank|sound|instrument|patch\s*select|preset\s*select)\b', re.I)
 PROBE_DELAY_MS = 1200     # big plugins load a patch slowly; judge the step only after this
 FP_MAX = 200
+SKIP_AFTER_POLLS = 5   # unchanged name on this many polls (about 0.5 s) before a step is repeated
 NAME_POLL_MS = 100        # v1.1.3-23: re-read the patch name this often after a step
 NAME_BASELINE_HOLD_MS = 700   # an unchanged name is not shown before this (it is probably still the previous patch)
 
@@ -342,9 +345,11 @@ class PluginJog:
         PREVIOUS patch. Show a placeholder now, then poll until the name has been stable for JOG_NAME_SETTLE_MS."""
         now = time.monotonic() * 1000
         self._display('Patch ' + arrow, '...')
+        rows = int(getattr(config, 'JOG_SKIP_BLANK_ROWS', 2)) if self._nav_mode(ch, plug) == 'keys' else 0
         self._name_job = {'ch': ch, 'arrow': arrow, 'plug': plug, 't0': now,
                           'due': now + max(0, int(getattr(config, 'JOG_NAME_DELAY_MS', 150))),
-                          'base': previous, 'last': None, 'stable': now, 'shown': ''}
+                          'base': previous, 'last': None, 'stable': now, 'shown': '',
+                          'skips': rows, 'same': 0}
 
     def _service_name_job(self, now_ms):
         job = self._name_job
@@ -358,6 +363,17 @@ class PluginJog:
             job['stable'] = now_ms
             debug.log('Name', 'caption=%r preset=%r channel=%r -> %r' % (
                 cands['caption'], cands['preset'], cands['channel'], name))
+        if job['skips'] and job['base'] and name == job['base']:
+            job['same'] += 1     # counted in polls, so a stall while FL loads a preset does not trigger a repeat
+            if job['same'] >= SKIP_AFTER_POLLS and self._keys:
+                job['skips'] -= 1
+                job['same'] = 0
+                job['t0'] = job['stable'] = now_ms
+                debug.status('Name', 'unchanged - stepping again')
+                self._keys(1 if job['arrow'] == '>' else -1)
+                return
+        else:
+            job['skips'] = 0     # a new name: the step landed on a patch
         held = name == job['base'] and now_ms - job['t0'] < NAME_BASELINE_HOLD_MS
         if name and not held and name != job['shown']:
             job['shown'] = name

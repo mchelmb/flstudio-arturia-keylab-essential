@@ -39,6 +39,7 @@ reload unless the setting is described as project-persisted.
   name after it; line 1 shows the pack tag, e.g. `VST1: FLEX> STR`. `[Name]` console lines list all three candidates.
 - `METRO_TEMPO_MODIFIER` (True): hold Metro and turn the jog (`METRO_TEMPO_JOG_STEP`, 1 BPM) or press << >>
   (`METRO_TEMPO_SKIP_STEP`, 10 BPM) to change the tempo. A Metro tap still toggles the metronome, on release.
+- `JOG_SKIP_BLANK_ROWS` (2): in FLEX, repeat a jog step that changed nothing, to cross from one pack to the next.
 - `MOD_WHEEL_TO_FLEX_MOD` (True): the mod wheel drives FLEX's knob named `Mod`.
 - `PITCH_BEND_TO_CHANNEL` (True): the pitch wheel bends the selected channel for FL instruments and samplers.
 - `RECORD_COUNTIN_FLASH` (True) / `RECORD_LEADIN_BARS` (1) / `RECORD_BEATS_PER_BAR` (4): after Record is armed and Play pressed with the

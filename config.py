@@ -1,4 +1,5 @@
 # CHANGELOG
+# 2026-12-26  (v1.1.3-31) JOG_SKIP_BLANK_ROWS.
 # 2026-12-25  (v1.1.3-30) MOD_WHEEL_TO_FLEX_MOD.
 # 2026-12-25  (v1.1.3-29) PITCH_BEND_TO_CHANNEL.
 # 2026-12-24  (v1.1.3-26) METRO_TEMPO_MODIFIER, METRO_TEMPO_JOG_STEP, METRO_TEMPO_SKIP_STEP.
@@ -87,6 +88,10 @@ PITCH_BEND_TO_CHANNEL = True
 
 # The mod wheel drives FLEX's bottom-row knob named 'Mod', whatever its position in the patch.
 MOD_WHEEL_TO_FLEX_MOD = True
+
+# FLEX's list has a blank row and a heading between packs. A jog click that changes nothing is repeated this many times
+# at most (0 = off).
+JOG_SKIP_BLANK_ROWS = 2
 
 # If True, changes to the controls also update the FL hint panel when appropriate Useful if you can't visually see the
 # display on keyboard and need feedback from FL Studio (i.e. plugin active but UI hidden).
