@@ -1,12 +1,17 @@
 # name=Arturia Keylab mkII (MIDI) NAV
 # url=https://github.com/rjuang/flstudio-arturia-keylab-mk2
 # receiveFrom=Arturia Keylab mkII DAW (MIDIIN2/MIDIOUT2) NAV
+# CHANGELOG
+# 2026-12-25  (v1.1.3-30) Mod wheel drives FLEX's knob named 'Mod' (MOD_WHEEL_TO_FLEX_MOD).
+# 2026-12-25  (v1.1.3-29) Pitch wheel bends the selected channel for FL instruments and samplers (PITCH_BEND_TO_CHANNEL).
 import channels
 import config
 import device
+import plugins
 
 import arturia_leds
 import arturia_midi
+import arturia_native_plugins
 import version
 
 from arturia_leds import ArturiaLights
@@ -14,7 +19,7 @@ from arturia_scheduler import Scheduler
 from arturia_recorder import Recorder
 from arturia_savedata import SaveData
 
-from debug import log
+from debug import log, status
 # --------------------[ MIDI Script Integration Events for FL Studio ]---------------------------
 # When "Analog Lab" mode is selected, MIDI commands for keys related to Analog Lab are sent here.
 # All buttons have status code 176. These just need to be re-routed to the Analog Lab plugin
@@ -136,6 +141,45 @@ def processIdle(disable_interscript_idle=False):
             arturia_midi.INTER_SCRIPT_DATA2_STATE_IDLE_AVAILABLE)
 
 
+def _bend_channel(event):
+    """Applies the pitch wheel to the selected channel for FL's own instruments and samplers, which do not react to
+    the passed-through message here. Returns False for other plugins (VSTs), which keep receiving the MIDI."""
+    if not getattr(config, 'PITCH_BEND_TO_CHANNEL', True):
+        return False
+    ch = channels.selectedChannel()
+    if ch < 0:
+        return False
+    if plugins.isValid(ch) and not arturia_native_plugins.is_native_plugin(plugins.getPluginName(ch, -1, False)):
+        return False
+    channels.setChannelPitch(ch, (event.data1 + (event.data2 << 7) - 8192) / 8192.0)
+    return True
+
+
+_mod_names_shown = None
+
+
+def _mod_knob(event):
+    """Mod wheel -> FLEX's bottom-row knob NAMED 'Mod', wherever this patch puts it. Returns False (message passes on
+    as before) for other plugins and for patches without such a knob."""
+    global _mod_names_shown
+    if not getattr(config, 'MOD_WHEEL_TO_FLEX_MOD', True):
+        return False
+    ch = channels.selectedChannel()
+    if ch < 0 or not plugins.isValid(ch) or plugins.getPluginName(ch, -1, False) != 'FLEX':
+        return False
+    flex = arturia_native_plugins.NATIVE_PARAM_MAPS['FLEX']
+    found = [(flex[str(key)], plugins.getParamName(flex[str(key)], ch)) for key in range(224, 232)]
+    for index, name in found:
+        if name.strip().lower() == 'mod':
+            plugins.setParamValue(event.data2 / 127.0, index, ch)
+            return True
+    names = [name for _, name in found]
+    if names != _mod_names_shown:
+        _mod_names_shown = names
+        status('Mod', 'no knob named Mod; FLEX reports %s' % names)
+    return False
+
+
 def OnMidiMsg(event):
     global _drop_note, _buttons_held, _recorder
     note = event.data1
@@ -199,6 +243,10 @@ def OnMidiMsg(event):
             processIdle()
         # All inter-cmd messages should be marked handled to ensure they do not contribute to influencing FL Studio
         # state
+        event.handled = True
+    elif 0xE0 <= event.status <= 0xEF and _bend_channel(event):
+        event.handled = True
+    elif 0xB0 <= event.status <= 0xBF and event.data1 == 1 and _mod_knob(event):
         event.handled = True
     else:
         if 0xB0 <= event.status <= 0xBF:

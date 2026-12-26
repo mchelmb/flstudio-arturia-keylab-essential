@@ -6,6 +6,8 @@ upstream change.
 
 ## V1.1.3 - unreleased
 
+- Mod wheel (patch 30): drives FLEX's knob named Mod.
+- Pitch wheel (patch 29): bends the selected channel for FL instruments and samplers.
 - LCD patch name (patch 28): no more icon characters or '(Master)' after the name.
 - FLEX (patch 27): built-in knob/slider map matched by original plugin name; quicker patch name on the LCD.
 - Tempo (patch 26): hold Metro + jog (1 BPM) or << >> (10 BPM).

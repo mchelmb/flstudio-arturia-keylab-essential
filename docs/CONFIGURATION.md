@@ -39,6 +39,8 @@ reload unless the setting is described as project-persisted.
   name after it; line 1 shows the pack tag, e.g. `VST1: FLEX> STR`. `[Name]` console lines list all three candidates.
 - `METRO_TEMPO_MODIFIER` (True): hold Metro and turn the jog (`METRO_TEMPO_JOG_STEP`, 1 BPM) or press << >>
   (`METRO_TEMPO_SKIP_STEP`, 10 BPM) to change the tempo. A Metro tap still toggles the metronome, on release.
+- `MOD_WHEEL_TO_FLEX_MOD` (True): the mod wheel drives FLEX's knob named `Mod`.
+- `PITCH_BEND_TO_CHANNEL` (True): the pitch wheel bends the selected channel for FL instruments and samplers.
 - `RECORD_COUNTIN_FLASH` (True) / `RECORD_LEADIN_BARS` (1) / `RECORD_BEATS_PER_BAR` (4): after Record is armed and Play pressed with the
   precount on, the Record button blinks once per beat for bars x beats at the current tempo (a visual metronome and lead-in cue), then
   stays lit while recording. Set the bars/beats to match FL's count-in; FL does not expose them. `[Rec]` console lines trace each state.

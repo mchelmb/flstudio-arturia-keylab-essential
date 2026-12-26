@@ -1,4 +1,6 @@
 # CHANGELOG
+# 2026-12-25  (v1.1.3-30) MOD_WHEEL_TO_FLEX_MOD.
+# 2026-12-25  (v1.1.3-29) PITCH_BEND_TO_CHANNEL.
 # 2026-12-24  (v1.1.3-26) METRO_TEMPO_MODIFIER, METRO_TEMPO_JOG_STEP, METRO_TEMPO_SKIP_STEP.
 # 2026-12-23  (v1.1.3-23) JOG_NAME_SOURCE, JOG_NAME_SETTLE_MS, JOG_PATCH_PREFIX.
 # 2026-12-23  (v1.1.3-22) RECORD_COUNTIN_FLASH, RECORD_LEADIN_BARS, RECORD_BEATS_PER_BAR.
@@ -79,6 +81,12 @@ RECORD_BEATS_PER_BAR = 4
 METRO_TEMPO_MODIFIER = True
 METRO_TEMPO_JOG_STEP = 1.0
 METRO_TEMPO_SKIP_STEP = 10.0
+
+# The pitch wheel bends the selected channel (FL's own instruments and samplers). VSTs still get the MIDI message.
+PITCH_BEND_TO_CHANNEL = True
+
+# The mod wheel drives FLEX's bottom-row knob named 'Mod', whatever its position in the patch.
+MOD_WHEEL_TO_FLEX_MOD = True
 
 # If True, changes to the controls also update the FL hint panel when appropriate Useful if you can't visually see the
 # display on keyboard and need feedback from FL Studio (i.e. plugin active but UI hidden).
